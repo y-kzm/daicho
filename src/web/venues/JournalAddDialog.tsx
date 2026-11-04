@@ -8,6 +8,7 @@ import { CROSSREF_HOME, fetchIssues, latestMonth, PUBLISHERS, searchCrossref, ty
 import { searchJp } from './jp-journals';
 import { unlistedVenues } from './suggest';
 import { useVenues } from './VenuesContext';
+import { ManualFoot } from './ManualFoot';
 
 interface Props {
   open: boolean;
@@ -137,7 +138,7 @@ function Body({ onClose, onImported, onManual }: Props) {
 
   return (
     <div className="inner">
-      <h2>論文誌を検索して追加</h2>
+      <h2>論文誌を追加</h2>
       <p className="vn-dialog-note">
         <a href={CROSSREF_HOME} target="_blank" rel="noopener">Crossref ↗</a> の論文誌の一覧から、名前、出版社、ISSN と最近の号を取り込みます。
         ISSN でも探せます。情報処理学会と電子情報通信学会の和文誌は、Daicho に内蔵した一覧から出します。
@@ -204,6 +205,7 @@ function Body({ onClose, onImported, onManual }: Props) {
           </ul>
         </section>
       )}
+      <ManualFoot what="論文誌" query={q} onManual={onManual} />
       <div className="dialog-actions">
         <button type="button" className="cancel" onClick={onClose}>閉じる</button>
       </div>

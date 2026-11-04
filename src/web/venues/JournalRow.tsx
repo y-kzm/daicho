@@ -21,12 +21,12 @@ export function JournalRow({ venue: v, next, papers, now, selected, onSelect }: 
     <button type="button" className={'vn-row' + (selected ? ' on' : '')} aria-pressed={selected} onClick={onSelect}>
       <span className="vn-row-top">
         <span className="vn-row-main">
-          <span className="vn-acr">{venueTitle(v)}</span>
+          <span className="vn-acr" title={v.name}>{venueTitle(v)}</span>
           {v.acronym && v.name !== v.acronym && <span className="vn-name">{v.name}</span>}
         </span>
         {/* 値が無い行でも列の位置がずれないように、列は常に置く */}
         <span className="vn-row-meta vn-cols">
-          <span className="vn-col org">{v.org}</span>
+          <span className="vn-col org" title={v.org || undefined}><span className="vn-ellip">{v.org}</span></span>
           <span className="vn-col rank">{v.impactFactor && <span className="pill if">IF {v.impactFactor}</span>}</span>
           <span className="vn-col papers">
             {papers > 0 && <span className="vn-papers" title="台帳にある、この論文誌の論文">台帳 {papers}</span>}

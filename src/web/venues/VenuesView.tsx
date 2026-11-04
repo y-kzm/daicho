@@ -85,8 +85,8 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
           </div>
           <div className="lib-tools-right">
             <button type="button" className="hbtn" onClick={() => setDialog({ kind: 'calendar' })}>カレンダーに出力</button>
-            <button type="button" className="hbtn" onClick={() => setDialog({ kind: 'import' })}>{w.search}</button>
-            <button type="button" className="hbtn primary" onClick={() => addManually()}>+ 手入力で追加</button>
+            {/* 追加は 1 つにまとめる。検索で見つからない場合の手入力は、追加の画面の下にある */}
+            <button type="button" className="hbtn primary" onClick={() => setDialog({ kind: 'import' })}>{w.search}</button>
           </div>
         </div>
 
@@ -137,8 +137,8 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
         onSaved={(id) => { close(); setSelectedId(id); }} />
       <EditionDialog open={dialog.kind === 'edition'} target={dialog.kind === 'edition' ? dialog.target : null} onClose={close} />
       {kind === 'conference'
-        ? <ImportDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={addManually} />
-        : <JournalAddDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={addManually} />}
+        ? <ImportDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={(initial) => { close(); addManually(initial); }} />
+        : <JournalAddDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={(initial) => { close(); addManually(initial); }} />}
       <CalendarDialog open={dialog.kind === 'calendar'} onClose={close} />
       <ProgramDialog target={dialog.kind === 'program' ? dialog.target : null} onClose={close} />
     </div>

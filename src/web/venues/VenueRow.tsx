@@ -22,7 +22,7 @@ export function VenueRow({ venue: v, next, papers, now, today, selected, onSelec
     <button type="button" className={'vn-row' + (selected ? ' on' : '')} aria-pressed={selected} onClick={onSelect}>
       <span className="vn-row-top">
         <span className="vn-row-main">
-          <span className="vn-acr">{venueTitle(v)}</span>
+          <span className="vn-acr" title={v.name}>{venueTitle(v)}</span>
           {v.acronym && v.name !== v.acronym && <span className="vn-name">{v.name}</span>}
         </span>
         {/* 値が無い行でも列の位置がずれないように、列は常に置く */}

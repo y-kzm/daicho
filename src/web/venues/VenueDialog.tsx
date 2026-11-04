@@ -66,7 +66,7 @@ function Body({ venue, initial, onClose, onSaved }: Props) {
 
   return (
     <form className="inner" onSubmit={(ev) => void submit(ev)}>
-      <h2>{VENUE_KIND_LABELS[f.kind]}を{venue ? '編集' : '追加'}</h2>
+      <h2>{VENUE_KIND_LABELS[f.kind]}を{venue ? '編集' : '手入力で追加'}</h2>
       <div className="grid">
         <label className="field full">正式名 {text('name', { placeholder: journal ? '例: IEEE/ACM Transactions on Networking' : '例: ACM Internet Measurement Conference', autoFocus: true })}</label>
         <label className="field">略称 {text('acronym', { placeholder: journal ? '例: ToN' : '例: IMC' })}</label>

@@ -221,7 +221,9 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 .vn-col { display: flex; align-items: center; justify-content: flex-start; flex: 0 0 auto; }
 .vn-col.rank { width: 84px; }
 .vn-col.papers { width: 60px; justify-content: flex-end; }
-.vn-col.org { width: 96px; justify-content: flex-end; margin-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 文字は中の span で省略する (flex の箱では text-overflow が効かず、右寄せだと先頭が切れるため) */
+.vn-col.org { width: 112px; margin-right: 12px; min-width: 0; }
+.vn-ellip { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 @media (max-width: 900px) {
   .vn-cols { gap: 8px; }
   .vn-col { width: auto !important; margin: 0; }
@@ -323,3 +325,39 @@ a.vn-pl-title:hover { text-decoration: underline; }
 .vn-al-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .vn-al-list li { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; }
 .vn-al .vn-pl-list { max-height: 30vh; }
+.vn-manual { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg); font-size: 12.5px; color: var(--ink-2); }
+
+/* ---------- 詳細のタブ ---------- */
+.vn-tabs { display: flex; gap: 2px; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
+.vn-tabs button {
+  flex: 0 0 auto; padding: 7px 10px 8px; margin-bottom: -1px; border: none; border-bottom: 2px solid transparent; background: none;
+  font: inherit; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+}
+.vn-tabs button:hover { color: var(--ink); }
+.vn-tabs button.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.vn-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+.vn-tabpanel { padding-top: 12px; }
+.vn-tabpanel > .dp-sec:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.vn-tabpanel .dp-actions { margin-top: 16px; }
+.vn-more { margin: 4px 0 10px; }
+.vn-pg-eds { list-style: none; margin: 8px 0 0; padding: 0; }
+.vn-pg-eds li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); }
+.vn-pg-ed { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.vn-pg-ed-when { font-size: 12px; color: var(--ink-2); }
+.vn-pg-ed-state { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+
+/* 一覧の行は、窓の幅ではなく一覧の幅で組み替える (詳細を開くと一覧が狭くなるため) */
+.vn-main { container: vnmain / inline-size; }
+.vn-row-main { flex: 1 1 auto; overflow: hidden; }
+/* 長い名前は省略する。正式名から先に縮める */
+.vn-row-main .vn-acr { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vn-row-main .vn-name { flex: 0 100 auto; min-width: 0; }
+@container vnmain (max-width: 620px) {
+  .vn-row-top { flex-direction: column; align-items: stretch; gap: 4px; }
+  .vn-cols { gap: 8px; }
+  .vn-col { width: auto !important; margin: 0; }
+  .vn-col:empty { display: none; }
+  .vn-col.org { max-width: 60%; }
+  .vn-ellip { text-align: left; }
+}
+@media (max-width: 900px) { .vn-ellip { text-align: left; } }

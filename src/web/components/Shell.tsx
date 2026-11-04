@@ -90,7 +90,8 @@ export function Shell({ route, children }: Props) {
       <Sidebar route={route} />
       <div className="shell-main">
         <TopBar title={title} scopeName={scope === null || inVenues || inSettings ? undefined : project?.name} count={count}
-          addLabel={scope === null ? '+ 追加' : '+ このプロジェクトに追加'}
+          // 国際会議・論文誌・設定の画面では、追加するのが文献であることを明示する (画面の中の「追加」と区別するため)
+          addLabel={inVenues || inSettings ? '+ 文献を追加' : scope === null ? '+ 追加' : '+ このプロジェクトに追加'}
           onOpenPalette={() => setPaletteOpen(true)} onAdd={() => open({ kind: 'entry', id: null })} />
         <main className="page">{children}</main>
       </div>

@@ -7,6 +7,7 @@ import { venuesApi } from './api';
 import { CCFDDL_HOME, loadCatalog, searchCatalog, type CatalogItem } from './ccfddl';
 import { libraryCounts, unlistedVenues } from './suggest';
 import { useVenues } from './VenuesContext';
+import { ManualFoot } from './ManualFoot';
 import { WikicfpSearch } from './WikicfpSearch';
 
 interface Props {
@@ -117,7 +118,7 @@ function Body({ onClose, onImported, onManual }: Props) {
 
   return (
     <div className="inner">
-      <h2>国際会議を公開データから追加</h2>
+      <h2>国際会議を追加</h2>
       <p className="vn-dialog-note">
         会議の締切をまとめた公開データ <a href={CCFDDL_HOME} target="_blank" rel="noopener">ccfddl/ccf-deadlines ↗</a> (MIT License) から、
         年ごとのサイトと締切を取り込みます。取り込んだあとに手で直した開催は、再取り込みでも上書きしません。
@@ -172,6 +173,7 @@ function Body({ onClose, onImported, onManual }: Props) {
           </div>
         </>
       )}
+      <ManualFoot what="国際会議" query={q} onManual={onManual} />
       <div className="dialog-actions">
         <button type="button" className="cancel" onClick={onClose}>閉じる</button>
       </div>
