@@ -50,6 +50,16 @@ describe('createHttp', () => {
     expect((f.mock.calls[0]![1] as RequestInit).redirect).toBe('manual');
   });
 
+  it('does not forward custom headers to another host on a redirect', async () => {
+    const f = vi.fn(async (u: string, _init?: RequestInit) => u === 'https://a.example/x'
+      ? new Response(null, { status: 302, headers: { location: 'https://b.example/y' } })
+      : new Response('ok', { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    await createHttp({}).get('https://a.example/x', { headers: { 'x-api-key': 'secret' } });
+    expect((f.mock.calls[0]![1]!.headers as Record<string, string>)['x-api-key']).toBe('secret');
+    expect((f.mock.calls[1]![1]!.headers as Record<string, string>)['x-api-key']).toBeUndefined();
+  });
+
   it('sleep defaults to the real timer and can be injected for tests', async () => {
     expect(createHttp({}).sleep).toBe(sleep);
     const injected = vi.fn(async () => {});

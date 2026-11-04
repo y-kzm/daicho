@@ -13,7 +13,20 @@ import { StatsView } from './StatsView';
 import { VenuesProvider } from '../venues/VenuesContext';
 
 // 国際会議と論文誌の画面は、開いたときに読み込む (最初に読む JS を小さくするため)
-const VenuesView = lazy(() => import('../venues/VenuesView').then((m) => ({ default: m.VenuesView })));
+// 更新の公開後に古いタブで開くと、前の版のファイルが無くて読み込めないので、1 回だけ再読み込みする
+const RELOADED = 'daicho.chunkReload';
+const VenuesView = lazy(() => import('../venues/VenuesView').then(
+  (m) => {
+    try { sessionStorage.removeItem(RELOADED); } catch { /* 保存できない環境では何もしない */ }
+    return { default: m.VenuesView };
+  },
+  (err: unknown) => {
+    let first = false;
+    try { first = !sessionStorage.getItem(RELOADED); if (first) sessionStorage.setItem(RELOADED, '1'); } catch { /* 同上 */ }
+    if (first) { location.reload(); return new Promise<never>(() => undefined); }
+    throw err;
+  },
+));
 
 export type { DialogState } from '../state/DialogContext';
 

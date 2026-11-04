@@ -1,7 +1,8 @@
 # 画面と静的ファイルに付けるセキュリティヘッダー (Workers の静的アセットが読む)。
+# connect-src: Crossref と ccfddl は検索、www.googleapis.com は PDF の Drive への直接アップロード。
 # /api/ と /cal/ の応答は Worker が同じものを付ける (src/worker/security-headers.ts)。
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.crossref.org https://ccfddl.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.crossref.org https://ccfddl.com https://www.googleapis.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer

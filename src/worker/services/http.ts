@@ -48,7 +48,10 @@ async function run(url: string, init: RequestInit, timeoutMs: number): Promise<H
       const to = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (!to) return { status: res.status, text: await readLimited(res, BYTES_MAX) };
       await res.body?.cancel().catch(() => undefined);
-      current = new URL(to, current).toString();
+      const next = new URL(to, current);
+      // 別のホストへ転送された場合は、API キーなどの独自のヘッダーを渡さない
+      if (next.origin !== new URL(current).origin) req = { ...req, headers: { 'user-agent': USER_AGENT } };
+      current = next.toString();
       // 303 と、POST への 301/302 は、ブラウザと同じく GET で取り直す
       if (res.status === 303 || ((res.status === 301 || res.status === 302) && req.method === 'POST')) {
         req = { ...req, method: 'GET', body: undefined };

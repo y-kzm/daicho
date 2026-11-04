@@ -237,7 +237,13 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 .vn-dt th, .vn-dt td { padding: 5px 8px 5px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line-soft); }
 .vn-dt thead th { font-weight: 400; color: var(--ink-3); font-size: 11.5px; }
 .vn-dt tbody th { font-weight: 600; color: var(--ink-2); }
-.vn-dt td.past { color: var(--ink-3); }
+.vn-dt td.past, .vn-dt-past td, .vn-dt-past th { color: var(--ink-3); }
+/* 行の状態は DeadlineTable が 'vn-dt-' + state で付ける */
+.vn-dt-past { opacity: .75; }
+.vn-dt-next td, .vn-dt-next th { color: var(--ink); font-weight: 600; }
+.vn-dt-next td.past { color: var(--ink-3); font-weight: 400; }
+.vn-dt-next { box-shadow: inset 2px 0 0 var(--accent); }
+.vn-dt-next th:first-child, .vn-dt-next td:first-child { padding-left: 8px; }
 .vn-dt-empty { color: var(--faint); }
 .vn-dt-left { text-align: right !important; padding-right: 0 !important; }
 .vn-dt-left.near { color: var(--r-skim) !important; }
