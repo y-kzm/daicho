@@ -134,5 +134,6 @@ export async function fetchIssues(issn: string, rows = 200): Promise<JournalIssu
 
 /** 最新号の月だけを調べる (検索の候補に出すため。軽い問い合わせ) */
 export async function latestMonth(issn: string): Promise<string> {
-  return (await fetchIssues(issn, 10))[0]?.date ?? '';
+  // 早期公開 (巻の無い論文) が多い論文誌でも号が見つかるように、少し多めに読む
+  return (await fetchIssues(issn, 50))[0]?.date ?? '';
 }

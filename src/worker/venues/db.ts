@@ -30,7 +30,8 @@ const toEdition = (r: EditionRow, deadlines: VenueDeadline[]): VenueEdition => (
 function parseIssues(v: string | undefined): JournalIssue[] {
   try {
     const a: unknown = JSON.parse(v || '[]');
-    return Array.isArray(a) ? (a as JournalIssue[]) : [];
+    // 手で書き換えられた場合にも画面が壊れないように、形の合うものだけを読む
+    return Array.isArray(a) ? (a as JournalIssue[]).filter((i) => i && typeof i === 'object' && typeof i.date === 'string') : [];
   } catch {
     return [];
   }
@@ -187,7 +188,10 @@ export async function deleteEdition(db: D1Database, id: number): Promise<void> {
 async function findImported(db: D1Database, v: VenueInput): Promise<{ found: { id: number } | null; venue: VenueInput }> {
   if (v.source !== 'wikicfp') {
     const found = await db.prepare('SELECT id FROM venues WHERE source = ? AND source_key = ?').bind(v.source, v.sourceKey).first<{ id: number }>();
-    return { found, venue: v };
+    if (found || v.kind !== 'journal' || !v.issn) return { found, venue: v };
+    // 論文誌は ISSN が同じものを同じとみなす (OpenAlex や手入力で登録したものを 2 重にしない)
+    const same = await db.prepare("SELECT id FROM venues WHERE kind = 'journal' AND issn = ? ORDER BY id").bind(v.issn).first<{ id: number }>();
+    return { found: same, venue: v };
   }
   const rows = (await db
     .prepare("SELECT id, name, source_key FROM venues WHERE source = ? AND (source_key = ? OR source_key LIKE ? ESCAPE '!') ORDER BY id")

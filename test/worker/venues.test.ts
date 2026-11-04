@@ -85,6 +85,17 @@ describe('journals', () => {
     expect((await load()).venues.find((v) => v.id === id)!.issues).toEqual(issues);
   });
 
+  it('does not add a journal twice when its ISSN is already registered from another source', async () => {
+    await call<Data>('POST', '/api/venues/import', { venue: journal({ source: 'openalex', sourceKey: 'S62238642' }), editions: [] });
+    const r = await call<Data>('POST', '/api/venues/import', { venue: journal({ source: 'crossref', sourceKey: '1063-6692', note: '' }), editions: [] });
+    expect(r.json.summary).toMatchObject({ created: false });
+    expect(r.json.venues.filter((v) => v.kind === 'journal')).toHaveLength(1);
+    // ISSN が無い和文誌は、取得元の識別子で見分ける
+    const a = await call<Data>('POST', '/api/venues/import', { venue: journal({ name: '情報処理学会論文誌', issn: '', source: 'catalog', sourceKey: 'jp/ipsj-journal' }), editions: [] });
+    const b = await call<Data>('POST', '/api/venues/import', { venue: journal({ name: '電子情報通信学会論文誌 B', issn: '', source: 'catalog', sourceKey: 'jp/ieice-b' }), editions: [] });
+    expect([a.json.summary?.created, b.json.summary?.created]).toEqual([true, true]);
+  });
+
   it('imports journals from Crossref and the built-in list', async () => {
     const a = await call<Data>('POST', '/api/venues/import', { venue: journal({ source: 'crossref', sourceKey: '1063-6692' }), editions: [] });
     const b = await call<Data>('POST', '/api/venues/import', { venue: journal({ name: '情報処理学会論文誌', acronym: '', issn: '', source: 'catalog', sourceKey: 'jp/ipsj-journal' }), editions: [] });

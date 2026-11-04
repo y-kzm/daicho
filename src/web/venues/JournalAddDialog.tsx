@@ -41,7 +41,8 @@ function Body({ onClose, onImported, onManual }: Props) {
   const now = useMemo(() => new Date(), []);
   // 追加の処理が始まったら、候補の最新号を調べるのを止める (Crossref の同時接続の上限に当たらないように)
   const paused = useRef(false);
-  const tracked = useMemo(() => new Set(data.venues.filter((v) => v.kind === 'journal').map((v) => v.sourceKey || v.issn)), [data.venues]);
+  // 取得元の識別子と ISSN の両方で照らす (以前に OpenAlex や手入力で登録したものも「追加済み」にする)
+  const tracked = useMemo(() => new Set(data.venues.filter((v) => v.kind === 'journal').flatMap((v) => [v.sourceKey, v.issn].filter(Boolean))), [data.venues]);
   // 台帳の論文にある論文誌のうち、まだ追跡していないもの
   const inLibrary = useMemo(() => unlistedVenues(library.entries, data.venues, 8, 'journal'), [library.entries, data.venues]);
   const shown = (hits ?? []).filter((h) => !group || h.group === group);
