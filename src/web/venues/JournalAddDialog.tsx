@@ -48,8 +48,10 @@ function Body({ onClose, onImported, onManual }: Props) {
   const shown = (hits ?? []).filter((h) => !group || h.group === group);
   const groups = PUBLISHERS.filter((p) => (hits ?? []).some((h) => h.group === p));
 
-  // 見えている候補の最新号の月を、上から少しずつ調べる
+  const autoLatest = library.automation.candidateLatest;
+  // 見えている候補の最新号の月を、上から少しずつ調べる (設定の画面で止められる)
   useEffect(() => {
+    if (!autoLatest) return;
     let alive = true;
     const todo = shown.filter((h) => h.issn && !h.builtin && latest[h.issn] === undefined).slice(0, LATEST_MAX);
     if (!todo.length) return;
@@ -68,7 +70,7 @@ function Body({ onClose, onImported, onManual }: Props) {
     void Promise.all([worker(), worker()]);
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 候補か絞り込みが変わったときだけ調べ直す
-  }, [hits, group]);
+  }, [hits, group, autoLatest]);
 
   const search = async (text: string) => {
     if (busy || text.trim().length < 2) return;
@@ -120,6 +122,7 @@ function Body({ onClose, onImported, onManual }: Props) {
 
   const latestLabel = (h: JournalHit) => {
     if (h.builtin) return <span className="vn-jr-latest">号の情報なし</span>;
+    if (!autoLatest) return null;
     const m = latest[h.issn];
     if (m === undefined) return <span className="vn-jr-latest">…</span>;
     if (!m || m === '?') return <span className="vn-jr-latest">号の情報なし</span>;

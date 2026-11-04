@@ -34,6 +34,7 @@ export function Sidebar({ route }: { route: Route }) {
   const archived = projects.filter((p) => p.archived);
   const inProject = scope !== null;
   const inVenues = route.name === 'venues';
+  const inLibrary = !inVenues && route.name !== 'settings';
 
   const library: Route = withScope({ name: 'library' }, scope);
   const isOn = (src: LibrarySource) => route.name === 'library' && sameSource(source, src);
@@ -69,7 +70,8 @@ export function Sidebar({ route }: { route: Route }) {
 
       {/* 台帳の切り替え。国際会議と論文誌は、文献とは独立した区画 */}
       <div className="seg side-ledger" role="group" aria-label="台帳の切り替え">
-        <button type="button" className={inVenues ? '' : 'on'} aria-pressed={!inVenues} onClick={() => navigate(library)}>文献</button>
+        {/* 設定の画面では、どの台帳も選んでいない */}
+        <button type="button" className={inLibrary ? 'on' : ''} aria-pressed={inLibrary} onClick={() => navigate(library)}>文献</button>
         {VENUE_KINDS.map((k) => {
           const on = route.name === 'venues' && route.kind === k;
           return <button key={k} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => navigate({ name: 'venues', kind: k })}>{VENUE_KIND_LABELS[k]}</button>;

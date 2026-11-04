@@ -1,5 +1,5 @@
 import type { AppData, Entry, Project } from '../../src/shared/types';
-import { CITE_STATES, READ_STATES } from '../../src/shared/types';
+import { AUTOMATION_DEFAULTS, CITE_STATES, READ_STATES } from '../../src/shared/types';
 
 export function entry(over: Partial<Entry> & { id: number }): Entry {
   return {
@@ -16,6 +16,6 @@ export function project(over: Partial<Project> & { id: number; name: string }): 
 export function appData(entries: Entry[], over: Partial<AppData> = {}): AppData {
   return {
     entries, tags: [], projects: [], savedFilters: [], readStates: READ_STATES, citeStates: CITE_STATES,
-    links: { jcr: '', core: '' }, ...over,
+    links: { jcr: '', core: '' }, automation: { ...AUTOMATION_DEFAULTS }, ...over,
   };
 }

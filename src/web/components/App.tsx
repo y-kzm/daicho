@@ -8,6 +8,7 @@ import { AppDialogs } from './AppDialogs';
 import { LibraryView } from './library/LibraryView';
 import { ProjectView } from './project/ProjectView';
 import { Shell } from './Shell';
+import { SettingsView } from './settings/SettingsView';
 import { StatsView } from './StatsView';
 import { VenuesProvider } from '../venues/VenuesContext';
 import { VenuesView } from '../venues/VenuesView';
@@ -28,7 +29,7 @@ export function App() {
   return (
     <DialogProvider>
       {/* 範囲が変わっても読み込み直さないように、LibraryProvider の外に置く */}
-      <VenuesProvider active={route.name === 'venues'}>
+      <VenuesProvider active={route.name === 'venues' || route.name === 'settings'}>
         <ScopeProvider scope={scope}>
           {/* key: 範囲ごとに絞り込み・開いている詳細を別々に持つ */}
           <LibraryProvider key={scope ?? 'all'} scope={scope}>
@@ -44,6 +45,7 @@ export function App() {
 function RouteBody({ route }: { route: Route }) {
   const { open } = useDialogs();
   if (route.name === 'stats') return <StatsView />;
+  if (route.name === 'settings') return <SettingsView />;
   // key: 国際会議と論文誌を行き来したときに、選択と表示の状態を作り直す
   if (route.name === 'venues') return <VenuesView key={route.kind} kind={route.kind} />;
   if (route.name === 'project') {

@@ -1,5 +1,5 @@
 import type {
-  AppData, AttachmentKind, BulkOp, CiteState, CoreResult, DoiMetadata, DriveStatus, DuplicateGroup, EntryInput, EntryProjectInput,
+  AppData, AttachmentKind, Automation, BulkOp, CiteState, CoreResult, DoiMetadata, DriveStatus, DuplicateGroup, EntryInput, EntryProjectInput,
   FilterQuery, IetfStatus, LlmInput, LlmProvider, OaStatus, OpenAccess, UploadSession,
   Priority, ReadState, SummaryPromptResult, SummaryResult, TagProposal,
 } from '../shared/types';
@@ -139,6 +139,9 @@ export const api = {
   addAttachment: (entryId: number, kind: AttachmentKind, fileId: string) =>
     call<AppData>('POST', '/attachments', { entryId, kind, fileId }),
   deleteAttachment: (id: number) => call<AppData>('DELETE', `/attachments/${id}`),
+
+  // 設定
+  setAutomation: (patch: Partial<Automation>) => call<Automation>('PATCH', '/settings/automation', patch),
 
   // 出力・保守
   bibtex: (ids: number[]) => call<{ bibtex: string }>('POST', '/bibtex', { ids }, LONG_TIMEOUT_MS),

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Venue } from '../../shared/venues';
+import { useAppData } from '../state/AppDataContext';
 import { useIssueRefresh } from './useIssues';
 
 /** この日数より前に確認した論文誌は、画面を開いたときに確認し直す */
@@ -14,9 +15,12 @@ export function staleJournals(venues: readonly Venue[], now: Date): Venue[] {
 /** 論文誌の画面を開いたときに、古くなった号の情報を 1 件ずつ裏で確認する (失敗は通知しない) */
 export function useAutoIssues(venues: readonly Venue[], active: boolean): void {
   const { refresh } = useIssueRefresh();
+  const { data } = useAppData();
+  const enabled = data.automation.issuesOnOpen;
   const started = useRef(false);
   useEffect(() => {
-    if (!active || started.current) return;
+    // 設定の画面で止めた場合は動かない
+    if (!active || !enabled || started.current) return;
     started.current = true;
     const todo = staleJournals(venues, new Date());
     let alive = true;
@@ -28,5 +32,5 @@ export function useAutoIssues(venues: readonly Venue[], active: boolean): void {
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 画面を開いたときに 1 回だけ
-  }, [active]);
+  }, [active, enabled]);
 }

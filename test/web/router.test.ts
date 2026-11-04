@@ -57,6 +57,10 @@ describe('venues route', () => {
     expect(toHash({ name: 'venues', kind: 'conference' })).toBe('#/conferences');
     expect(toHash({ name: 'venues', kind: 'journal' })).toBe('#/journals');
     expect(scopeOf({ name: 'venues', kind: 'journal' })).toBeNull();
+    expect(parseHash('#/settings')).toEqual({ name: 'settings' });
+    expect(toHash({ name: 'settings' })).toBe('#/settings');
+    expect(scopeOf({ name: 'settings' })).toBeNull();
+    expect(withScope({ name: 'settings' }, 2)).toEqual({ name: 'library', scope: 2 });
     expect(parseHash('#/venues/1')).toEqual({ name: 'library' });
   });
   it('opens the list when a project is chosen from there', () => {

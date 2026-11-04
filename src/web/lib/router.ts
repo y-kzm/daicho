@@ -10,7 +10,9 @@ export type Route =
   | { name: 'stats'; scope?: number }
   | { name: 'project'; id: number }
   /** 国際会議と論文誌 (論文の台帳とは独立した区画。種類ごとに画面を分ける) */
-  | { name: 'venues'; kind: VenueKind };
+  | { name: 'venues'; kind: VenueKind }
+  /** 設定 (自動の処理、外部サービス、まとめての操作、データ) */
+  | { name: 'settings' };
 
 function toId(s: string | undefined): number | undefined {
   if (!s || !/^[1-9]\d*$/.test(s)) return undefined;
@@ -28,6 +30,7 @@ export function parseHash(hash: string): Route {
   // #/venues は、分ける前の URL
   if (path === '/conferences' || path === '/venues') return { name: 'venues', kind: 'conference' };
   if (path === '/journals') return { name: 'venues', kind: 'journal' };
+  if (path === '/settings') return { name: 'settings' };
   const m = path.match(/^\/project\/(\d+)(?:\/(library|stats))?$/);
   const id = toId(m?.[1]);
   if (m && id !== undefined) {
@@ -42,6 +45,7 @@ export function toHash(r: Route): string {
   switch (r.name) {
     case 'project': return `#/project/${r.id}`;
     case 'venues': return r.kind === 'journal' ? '#/journals' : '#/conferences';
+    case 'settings': return '#/settings';
     case 'stats': return r.scope === undefined ? '#/stats' : `#/project/${r.scope}/stats`;
     default: return r.scope === undefined ? '#/library' : `#/project/${r.scope}/library`;
   }
@@ -50,14 +54,14 @@ export function toHash(r: Route): string {
 /** ルートが指すプロジェクトの id。全体なら null */
 export function scopeOf(r: Route): number | null {
   if (r.name === 'project') return r.id;
-  if (r.name === 'venues') return null;
+  if (r.name === 'venues' || r.name === 'settings') return null;
   return r.scope ?? null;
 }
 
 /** 同じ種類の画面を別のスコープで開く (カンバンは全体に無いので一覧にする) */
 export function withScope(r: Route, scope: number | null): Route {
   const s = scope ?? undefined;
-  if (r.name === 'venues') return s === undefined ? { name: 'library' } : { name: 'library', scope: s };
+  if (r.name === 'venues' || r.name === 'settings') return s === undefined ? { name: 'library' } : { name: 'library', scope: s };
   if (r.name === 'stats') return s === undefined ? { name: 'stats' } : { name: 'stats', scope: s };
   if (r.name === 'project' && s !== undefined) return { name: 'project', id: s };
   return s === undefined ? { name: 'library' } : { name: 'library', scope: s };

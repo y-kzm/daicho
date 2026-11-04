@@ -201,6 +201,18 @@ export type BulkOp =
   | { type: 'unproject'; projectId: number }
   | { type: 'delete' };
 
+/** 裏で自動に動く処理。設定の画面で 1 つずつ止められる */
+export interface Automation {
+  /** 論文を追加したとき・DOI を変えたときに、Open Access を判定する */
+  oaOnSave: boolean;
+  /** 論文誌の画面を開いたときに、7 日以上確認していない論文誌の号を確認する */
+  issuesOnOpen: boolean;
+  /** 論文誌の検索の候補に、最新号の月を調べて出す */
+  candidateLatest: boolean;
+}
+export const AUTOMATION_DEFAULTS: Automation = { oaOnSave: true, issuesOnOpen: true, candidateLatest: true };
+export const AUTOMATION_KEYS = Object.keys(AUTOMATION_DEFAULTS) as (keyof Automation)[];
+
 export interface AppData {
   entries: Entry[];
   tags: string[];
@@ -209,6 +221,7 @@ export interface AppData {
   readStates: readonly string[];
   citeStates: readonly string[];
   links: { jcr: string; core: string };
+  automation: Automation;
   /** 論文の削除後に、Google Drive のゴミ箱へ移せずに残った PDF の件数 (削除の応答にだけ付く) */
   driveLeft?: number;
 }

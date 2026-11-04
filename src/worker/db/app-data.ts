@@ -1,6 +1,7 @@
 import type { AppData, Attachment, CiteInfo, CiteState, Entry, EntryKind, FilterQuery, Priority, Project, SavedFilter } from '../../shared/types';
 import { CITE_STATES, CORE_URL, ENTRY_KINDS, JCR_URL, OA_STATUSES, PRIORITIES, READ_STATES, type OaStatus } from '../../shared/types';
 import { ATTACHMENTS_SQL, rowToAttachment, type AttachmentRow } from './attachments';
+import { getAutomation } from './automation';
 
 export interface EntryRow {
   id: number;
@@ -160,11 +161,12 @@ export async function loadEntries(db: D1Database): Promise<Entry[]> {
 }
 
 export async function getAppData(db: D1Database): Promise<AppData> {
-  const [entries, tags, projects, filters] = await Promise.all([
+  const [entries, tags, projects, filters, automation] = await Promise.all([
     loadEntries(db),
     db.prepare('SELECT name FROM tags ORDER BY sort_order, id').all<{ name: string }>(),
     db.prepare(PROJECTS_SQL).all<ProjectRow>(),
     db.prepare(FILTERS_SQL).all<FilterRow>(),
+    getAutomation(db),
   ]);
   return {
     entries,
@@ -174,5 +176,6 @@ export async function getAppData(db: D1Database): Promise<AppData> {
     readStates: READ_STATES,
     citeStates: CITE_STATES,
     links: { jcr: JCR_URL, core: CORE_URL },
+    automation,
   };
 }

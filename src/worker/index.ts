@@ -14,6 +14,7 @@ import llm from './routes/llm';
 import maintenance from './routes/maintenance';
 import metadata from './routes/metadata';
 import projects from './routes/projects';
+import settings from './routes/settings';
 import tags from './routes/tags';
 import { sameOriginOnly } from './same-origin';
 import venues, { publicCalendar } from './venues/routes';
@@ -40,6 +41,7 @@ export function createApp(): App {
   api.route('/attachments', attachments);
   api.route('/drive', drive);
   api.route('/venues', venues);
+  api.route('/settings', settings);
   app.route('/api', api);
   // カレンダーの購読用。Google カレンダーがログインなしで取りに来るので /api の外に置く
   app.get('/cal/:file', publicCalendar);
