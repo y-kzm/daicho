@@ -127,7 +127,7 @@ export function parseEvent(html: string): VenueImport | null {
     venue: {
       // 題名に主催が無い場合は、正式名から読む (The IEEE Consumer Communications ...)
       kind: 'conference', acronym, name: name.slice(0, 300), org: org || (ORGS.find((o) => new RegExp(`\\b${o}\\b`).test(name)) ?? ''), field: '', core: '', impactFactor: '', siteUrl: '',
-      issn: '', reviewTime: '', submitUrl: '', note: '', source: 'wikicfp', sourceKey: `wikicfp/${acronym.toLowerCase()}`,
+      issn: '', reviewTime: '', submitUrl: '', aliases: [], note: '', source: 'wikicfp', sourceKey: `wikicfp/${acronym.toLowerCase()}`,
     },
     editions: [{
       year, label: '', siteUrl: link.slice(0, 500), place: clean(prop('locality') ?? '').slice(0, 120),

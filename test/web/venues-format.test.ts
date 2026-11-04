@@ -93,6 +93,16 @@ describe('explainEntries', () => {
   });
 });
 
+describe('explainEntries with aliases and manual links', () => {
+  it('uses aliases and the papers added or removed by hand', () => {
+    const list = [entry({ id: 1, journal: 'Trans. Netw.' }), entry({ id: 2, conference: 'ACM IMC' }), entry({ id: 3, conference: 'Something else' })];
+    const v = { acronym: 'IMC', name: 'ACM Internet Measurement Conference', aliases: ['Trans. Netw.'], includeEntries: [3], excludeEntries: [2] };
+    expect(explainEntries(v, list).map((m) => [m.entry.id, m.reason, m.manual])).toEqual([
+      [1, '別名「Trans. Netw.」を含む', false], [3, '手で追加した', true],
+    ]);
+  });
+});
+
 describe('feedUrl', () => {
   it('builds the address to paste into a calendar', () => {
     expect(feedUrl('https://d.example', 'a'.repeat(48), true)).toBe(`https://d.example/cal/${'a'.repeat(48)}.ics`);

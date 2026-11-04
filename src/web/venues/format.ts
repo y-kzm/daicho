@@ -48,20 +48,34 @@ export function nextHeld(venue: Pick<Venue, 'editions'>, today: string): VenueEd
  * 台帳の論文のうち、この会議・論文誌のもの。
  * 追加の画面の候補と同じ規則で照合する (件数が画面によって変わらないように)。
  */
-export function entriesOf(venue: Pick<Venue, 'acronym' | 'name'>, entries: readonly Entry[]): Entry[] {
+export function entriesOf(venue: Linked, entries: readonly Entry[]): Entry[] {
   return explainEntries(venue, entries).map((m) => m.entry);
 }
 
-export interface EntryMatch { entry: Entry; reason: string; text: string }
+export interface EntryMatch { entry: Entry; reason: string; text: string; manual: boolean }
 
-/** 台帳の論文のうち、この会議・論文誌のものと、一致した理由 */
-export function explainEntries(venue: Pick<Venue, 'acronym' | 'name'>, entries: readonly Entry[]): EntryMatch[] {
+type Linked = Pick<Venue, 'acronym' | 'name'> & Partial<Pick<Venue, 'aliases' | 'includeEntries' | 'excludeEntries'>>;
+
+const venueTextOfEntry = (e: Entry): string => [e.conference, e.journal].filter(Boolean).join(' / ');
+
+/** 台帳の論文のうち、この会議・論文誌のものと、一致した理由。手で外した論文は除き、手で足した論文は含める */
+export function explainEntries(venue: Linked, entries: readonly Entry[]): EntryMatch[] {
   const why = explainer(venue);
+  const inc = new Set(venue.includeEntries ?? []);
+  const exc = new Set(venue.excludeEntries ?? []);
   const out: EntryMatch[] = [];
   for (const e of entries) {
+    if (exc.has(e.id)) continue;
+    if (inc.has(e.id)) { out.push({ entry: e, reason: '手で追加した', text: venueTextOfEntry(e), manual: true }); continue; }
     const t = venueTextOf(e);
     const reason = t ? why(t) : null;
-    if (reason) out.push({ entry: e, reason, text: [e.conference, e.journal].filter(Boolean).join(' / ') });
+    if (reason) out.push({ entry: e, reason, text: venueTextOfEntry(e), manual: false });
   }
   return out;
+}
+
+/** 手で外した論文 (自動では一致するもの) */
+export function excludedEntries(venue: Linked, entries: readonly Entry[]): Entry[] {
+  const exc = new Set(venue.excludeEntries ?? []);
+  return entries.filter((e) => exc.has(e.id));
 }

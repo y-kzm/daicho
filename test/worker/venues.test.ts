@@ -10,7 +10,7 @@ type Data = VenueData & ErrorBody & { id?: number; summary?: { created: boolean;
 
 const venueInput = (over: Partial<VenueInput> = {}): VenueInput => ({
   kind: 'conference', acronym: 'IMC', name: 'ACM Internet Measurement Conference', org: 'ACM', field: 'Network', core: 'A', impactFactor: '',
-  siteUrl: '', issn: '', reviewTime: '', submitUrl: '', note: '', source: 'manual', sourceKey: '', ...over,
+  siteUrl: '', issn: '', reviewTime: '', submitUrl: '', aliases: [], note: '', source: 'manual', sourceKey: '', ...over,
 });
 const editionInput = (over: Partial<EditionInput> = {}): EditionInput => ({
   year: 2026, label: '', siteUrl: 'https://conferences.sigcomm.org/imc/2026/', place: 'TBD', dateText: 'Oct 12-16, 2026',
@@ -411,5 +411,36 @@ describe('POST /api/venues/editions/:id/extract', () => {
     const eid = (await call<Data>('POST', `/api/venues/${vid}/editions`, editionInput({ siteUrl: '', deadlines: [] }))).json.id!;
     expect((await call('POST', `/api/venues/editions/${eid}/extract`, {})).status).toBe(400);
     expect((await call('POST', '/api/venues/editions/999/extract', {})).status).toBe(404);
+  });
+});
+
+describe('aliases and manual matches', () => {
+  it('stores aliases, drops blanks and duplicates, and rejects too many', async () => {
+    const id = (await call<Data>('POST', '/api/venues', venueInput({ aliases: ['Proc. IMC', ' proc.  imc ', 'x', ''] }))).json.id!;
+    const r = await call<Data>('GET', '/api/venues');
+    expect(r.json.venues.find((v) => v.id === id)).toMatchObject({ aliases: ['Proc. IMC'], includeEntries: [], excludeEntries: [] });
+    const many = Array.from({ length: 21 }, (_, i) => `Name ${i}`);
+    expect((await call('PUT', `/api/venues/${id}`, venueInput({ aliases: many }))).status).toBe(400);
+    expect((await call('PUT', `/api/venues/${id}`, venueInput({ aliases: 'IMC' as unknown as string[] }))).status).toBe(400);
+  });
+  it('includes, excludes and resets a paper', async () => {
+    const id = (await call<Data>('POST', '/api/venues', venueInput())).json.id!;
+    const get = async () => (await call<Data>('GET', '/api/venues')).json.venues.find((v) => v.id === id)!;
+    await call('PUT', `/api/venues/${id}/entries/5`, { link: 'include' });
+    await call('PUT', `/api/venues/${id}/entries/6`, { link: 'exclude' });
+    expect(await get()).toMatchObject({ includeEntries: [5], excludeEntries: [6] });
+    await call('PUT', `/api/venues/${id}/entries/5`, { link: 'exclude' });
+    expect(await get()).toMatchObject({ includeEntries: [], excludeEntries: [6, 5] });
+    await call('PUT', `/api/venues/${id}/entries/6`, { link: 'auto' });
+    expect(await get()).toMatchObject({ includeEntries: [], excludeEntries: [5] });
+    expect((await call('PUT', `/api/venues/${id}/entries/5`, { link: 'maybe' })).status).toBe(400);
+    expect((await call('PUT', '/api/venues/99999/entries/5', { link: 'include' })).status).toBe(404);
+  });
+  it('keeps aliases when the venue is imported again', async () => {
+    const r = await call<Data>('POST', '/api/venues/import', { venue: venueInput({ source: 'ccfddl', sourceKey: 'net/imc' }), editions: [] });
+    const id = r.json.summary ? r.json.venues.find((v) => v.sourceKey === 'net/imc')!.id : 0;
+    await call('PUT', `/api/venues/${id}`, venueInput({ source: 'ccfddl', sourceKey: 'net/imc', aliases: ['Proc. IMC'] }));
+    const again = await call<Data>('POST', '/api/venues/import', { venue: venueInput({ source: 'ccfddl', sourceKey: 'net/imc' }), editions: [] });
+    expect(again.json.venues.find((v) => v.id === id)!.aliases).toEqual(['Proc. IMC']);
   });
 });

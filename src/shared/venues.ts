@@ -71,6 +71,11 @@ export interface Venue {
   reviewTime: string;
   /** 投稿先の URL */
   submitUrl: string;
+  /** 論文に書かれる別の名前。照合で、略称と正式名に加えて使う */
+  aliases: string[];
+  /** 台帳の論文のうち、手で足した・外したものの id */
+  includeEntries: number[];
+  excludeEntries: number[];
   /** 論文誌の最近の号 (新しい順)。国際会議では空 */
   issues: JournalIssue[];
   /** 号を確認した日 (YYYY-MM-DD)。未確認は空 */
@@ -90,7 +95,8 @@ export interface VenueData {
 
 export type DeadlineInput = Omit<VenueDeadline, 'id'>;
 export type EditionInput = Omit<VenueEdition, 'id' | 'deadlines' | 'programCount' | 'programSource' | 'programFetchedAt'> & { deadlines: DeadlineInput[] };
-export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived' | 'issues' | 'issuesCheckedAt'>;
+export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived' | 'issues' | 'issuesCheckedAt' | 'includeEntries' | 'excludeEntries'>;
+export const ALIASES_MAX = 20;
 /** 公開データからの取り込み (1 会議ぶん) */
 /**
  * 公開データからの取り込み (1 会議ぶん)。

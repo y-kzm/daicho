@@ -1,5 +1,5 @@
 import {
-  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, IMPORT_SOURCES, ISSUES_MAX, isDueLocal, PROGRAM_MAX, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
+  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, ALIASES_MAX, IMPORT_SOURCES, ISSUES_MAX, isDueLocal, PROGRAM_MAX, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
   type DeadlineInput, type JournalIssue, type ProgramPaper, type DeadlineKind, type EditionInput, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
 } from '../../shared/venues';
 import { AppError } from '../errors';
@@ -43,6 +43,18 @@ function issn(v: unknown): string {
   return s;
 }
 
+/** 別名の一覧。空と重複を除く (大文字と小文字は区別しない) */
+function aliasList(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > ALIASES_MAX) throw new AppError(`別名は ${ALIASES_MAX} 個までです。`);
+  const out: string[] = [];
+  for (const x of v) {
+    const s = text(x, 200).replace(/\s+/g, ' ');
+    if (s.length >= 2 && !out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s);
+  }
+  return out;
+}
+
 export function parseVenueInput(body: unknown): VenueInput {
   const b = obj(body);
   const name = text(b.name);
@@ -60,6 +72,7 @@ export function parseVenueInput(body: unknown): VenueInput {
     issn: issn(b.issn),
     reviewTime: text(b.reviewTime, 60),
     submitUrl: webUrl(b.submitUrl, '投稿先の URL'),
+    aliases: aliasList(b.aliases),
     note: text(b.note, NOTE_MAX),
     source: oneOf<VenueSource>(VENUE_SOURCES, b.source, 'manual', '取得元'),
     sourceKey: text(b.sourceKey, 120),

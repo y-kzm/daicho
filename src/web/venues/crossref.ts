@@ -66,7 +66,7 @@ export function fromCrossref(j: CrossrefJournal): JournalHit | null {
     data: {
       venue: {
         kind: 'journal', acronym: '', name, org: group ?? publisher.slice(0, 60), field: '', core: '', impactFactor: '', siteUrl: '',
-        issn, reviewTime: '', submitUrl: '', note: '', source: 'crossref', sourceKey: issn,
+        issn, reviewTime: '', submitUrl: '', aliases: [], note: '', source: 'crossref', sourceKey: issn,
       },
       editions: [],
     },

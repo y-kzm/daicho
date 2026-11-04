@@ -7,7 +7,7 @@ import { httpFor, jsonBody } from '../routes/context';
 import { parseIdParam, str } from '../validate';
 import {
   deleteEdition, deleteVenue, getCalendarToken, getEdition, getVenue, importVenue, insertEdition, insertVenue, loadVenues,
-  getProgram, setArchived, setCalendarToken, setIssues, setProgram, updateEdition, updateVenue,
+  getProgram, setArchived, setEntryLink, setCalendarToken, setIssues, setProgram, updateEdition, updateVenue,
 } from './db';
 import { extractEdition } from './extract';
 import { buildIcs } from './ics';
@@ -72,6 +72,15 @@ venues.post('/', async (c) => {
 
 venues.put('/:id', async (c) => {
   await updateVenue(c.env.DB, idOf(c), parseVenueInput(await jsonBody(c)));
+  return c.json(await data(c.env.DB));
+});
+
+// 台帳の論文を、この会議・論文誌のものとして手で足す・外す (auto で自動の照合に戻す)
+venues.put('/:id/entries/:entryId', async (c) => {
+  const body = await jsonBody(c);
+  const link = str(body.link);
+  if (link !== 'include' && link !== 'exclude' && link !== 'auto') throw new AppError('リクエスト本文が不正です。');
+  await setEntryLink(c.env.DB, idOf(c), idOf(c, 'entryId'), link);
   return c.json(await data(c.env.DB));
 });
 

@@ -23,7 +23,7 @@ export function VenueDialog(props: Props) {
 }
 
 const EMPTY: VenueInput = {
-  kind: 'conference', acronym: '', name: '', org: '', field: '', core: '', impactFactor: '', siteUrl: '', issn: '', reviewTime: '', submitUrl: '', note: '', source: 'manual', sourceKey: '',
+  kind: 'conference', acronym: '', name: '', org: '', field: '', core: '', impactFactor: '', siteUrl: '', issn: '', reviewTime: '', submitUrl: '', aliases: [], note: '', source: 'manual', sourceKey: '',
 };
 
 function Body({ venue, initial, onClose, onSaved }: Props) {
@@ -32,7 +32,7 @@ function Body({ venue, initial, onClose, onSaved }: Props) {
   const [f, setF] = useState<VenueInput>(() => (venue
     ? {
       kind: venue.kind, acronym: venue.acronym, name: venue.name, org: venue.org, field: venue.field, core: venue.core,
-      impactFactor: venue.impactFactor, siteUrl: venue.siteUrl, issn: venue.issn, reviewTime: venue.reviewTime, submitUrl: venue.submitUrl, note: venue.note, source: venue.source, sourceKey: venue.sourceKey,
+      impactFactor: venue.impactFactor, siteUrl: venue.siteUrl, issn: venue.issn, reviewTime: venue.reviewTime, submitUrl: venue.submitUrl, aliases: venue.aliases, note: venue.note, source: venue.source, sourceKey: venue.sourceKey,
     }
     : { ...EMPTY, ...initial }));
   const [busy, setBusy] = useState(false);

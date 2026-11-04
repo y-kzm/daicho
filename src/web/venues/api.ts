@@ -10,6 +10,9 @@ export const venuesApi = {
   load: () => call<VenueData>('GET', '/venues'),
   add: (v: VenueInput) => call<VenueData & { id: number }>('POST', '/venues', v),
   update: (id: number, v: VenueInput) => call<VenueData>('PUT', `/venues/${id}`, v),
+  /** 台帳の論文を、手で足す (include)・外す (exclude)・自動に戻す (auto) */
+  setEntryLink: (id: number, entryId: number, link: 'include' | 'exclude' | 'auto') =>
+    call<VenueData>('PUT', `/venues/${id}/entries/${entryId}`, { link }),
   setArchived: (id: number, archived: boolean) => call<VenueData>('PATCH', `/venues/${id}/archived`, { archived }),
   program: (editionId: number) => call<EditionProgram>('GET', `/venues/editions/${editionId}/program`),
   saveProgram: (editionId: number, papers: ProgramPaper[]) =>

@@ -6,7 +6,7 @@ import { AppError, notFound } from '../errors';
 
 interface VenueRow {
   id: number; kind: string; acronym: string; name: string; org: string; field: string; core: string; impact_factor: string;
-  site_url: string; issn: string; review_time: string; submit_url: string; recent_issues?: string; issues_checked_at?: string; note: string; source: string; source_key: string; archived: number;
+  site_url: string; issn: string; review_time: string; submit_url: string; recent_issues?: string; issues_checked_at?: string; aliases?: string; include_entries?: string; exclude_entries?: string; note: string; source: string; source_key: string; archived: number;
 }
 interface EditionRow {
   id: number; venue_id: number; year: number; label: string; site_url: string; place: string; date_text: string;
@@ -27,6 +27,30 @@ const toEdition = (r: EditionRow, deadlines: VenueDeadline[]): VenueEdition => (
   startDate: r.start_date, endDate: r.end_date, estimated: r.estimated === 1, source: r.source as VenueSource, note: r.note, deadlines,
   programCount: r.program_count ?? 0, programSource: (r.program_source ?? '') as ProgramSource | '', programFetchedAt: r.program_fetched_at ?? '',
 });
+
+/** JSON の配列の列を読む。壊れた値と、形の合わない要素は除く */
+function jsonList<T>(v: string | undefined, ok: (x: unknown) => x is T): T[] {
+  try {
+    const a: unknown = JSON.parse(v || '[]');
+    return Array.isArray(a) ? a.filter(ok) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 台帳の論文を、この会議・論文誌のものとして手で足す・外す。auto は自動の照合に戻す */
+export async function setEntryLink(db: D1Database, venueId: number, entryId: number, link: 'include' | 'exclude' | 'auto'): Promise<void> {
+  const r = await db.prepare('SELECT include_entries, exclude_entries FROM venues WHERE id = ?').bind(venueId)
+    .first<{ include_entries: string; exclude_entries: string }>();
+  if (!r) throw notFound('会議・論文誌');
+  const isId = (x: unknown): x is number => Number.isSafeInteger(x);
+  const inc = jsonList(r.include_entries, isId).filter((x) => x !== entryId);
+  const exc = jsonList(r.exclude_entries, isId).filter((x) => x !== entryId);
+  if (link === 'include') inc.push(entryId);
+  if (link === 'exclude') exc.push(entryId);
+  await db.prepare('UPDATE venues SET include_entries = ?, exclude_entries = ? WHERE id = ?')
+    .bind(JSON.stringify(inc.slice(-500)), JSON.stringify(exc.slice(-500)), venueId).run();
+}
 
 /** 保存した号の一覧を読む。壊れた値は空として読む */
 function parseIssues(v: string | undefined): JournalIssue[] {
@@ -83,6 +107,9 @@ export async function setIssues(db: D1Database, id: number, issues: JournalIssue
 const toVenue = (r: VenueRow, editions: VenueEdition[]): Venue => ({
   id: r.id, kind: r.kind as VenueKind, acronym: r.acronym, name: r.name, org: r.org, field: r.field, core: r.core,
   impactFactor: r.impact_factor, siteUrl: r.site_url, issn: r.issn, reviewTime: r.review_time, submitUrl: r.submit_url,
+  aliases: jsonList(r.aliases, (x): x is string => typeof x === 'string'),
+  includeEntries: jsonList(r.include_entries, (x): x is number => Number.isSafeInteger(x)),
+  excludeEntries: jsonList(r.exclude_entries, (x): x is number => Number.isSafeInteger(x)),
   issues: parseIssues(r.recent_issues), issuesCheckedAt: r.issues_checked_at ?? '', note: r.note, source: r.source as VenueSource, sourceKey: r.source_key,
   archived: r.archived === 1, editions,
 });
@@ -125,9 +152,9 @@ export async function getEdition(db: D1Database, id: number): Promise<{ venue: V
   throw notFound('開催');
 }
 
-const VENUE_COLS = 'kind, acronym, name, org, field, core, impact_factor, site_url, issn, review_time, submit_url, note, source, source_key';
+const VENUE_COLS = 'kind, acronym, name, org, field, core, impact_factor, site_url, issn, review_time, submit_url, aliases, note, source, source_key';
 const venueValues = (v: VenueInput): (string | number)[] =>
-  [v.kind, v.acronym, v.name, v.org, v.field, v.core, v.impactFactor, v.siteUrl, v.issn, v.reviewTime, v.submitUrl, v.note, v.source, v.sourceKey];
+  [v.kind, v.acronym, v.name, v.org, v.field, v.core, v.impactFactor, v.siteUrl, v.issn, v.reviewTime, v.submitUrl, JSON.stringify(v.aliases), v.note, v.source, v.sourceKey];
 
 export async function insertVenue(db: D1Database, v: VenueInput, now: string): Promise<number> {
   const n = await db.prepare('SELECT COUNT(*) AS n FROM venues').first<{ n: number }>();

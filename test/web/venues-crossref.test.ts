@@ -96,7 +96,7 @@ describe('staleJournals', () => {
     const { staleJournals } = await import('../../src/web/venues/useAutoIssues');
     const v = (id: number, over: Record<string, unknown>) => ({
       id, kind: 'journal', acronym: '', name: 'J' + id, org: '', field: '', core: '', impactFactor: '', siteUrl: '', issn: '1234-5678',
-      reviewTime: '', submitUrl: '', issues: [], issuesCheckedAt: '', note: '', source: 'manual', sourceKey: '', archived: false, editions: [], ...over,
+      reviewTime: '', submitUrl: '', aliases: [], includeEntries: [], excludeEntries: [], issues: [], issuesCheckedAt: '', note: '', source: 'manual', sourceKey: '', archived: false, editions: [], ...over,
     }) as import('../../src/shared/venues').Venue;
     const now = new Date('2026-11-04T12:00:00Z');
     const list = [v(1, {}), v(2, { issuesCheckedAt: '2026-11-01' }), v(3, { issuesCheckedAt: '2026-10-20' }), v(4, { issn: '' }),

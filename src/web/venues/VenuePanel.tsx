@@ -91,9 +91,10 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
         {journal && isWeb(venue.submitUrl) && <a className="vn-link" href={venue.submitUrl} target="_blank" rel="noopener">投稿先を開く ↗</a>}
       </div>
       {venue.note && <p className="vn-note">{venue.note}</p>}
-      {papers.length > 0 && (
-        <button type="button" className="linkbtn" onClick={() => setShowEntries(true)}>台帳にある論文 {papers.length} 件と、数えた理由</button>
-      )}
+      {/* 0 本でも開けるようにする (別名を足して照合を直せるように) */}
+      <button type="button" className="linkbtn" onClick={() => setShowEntries(true)}>
+        {papers.length ? `台帳にある論文 ${papers.length} 本と、数えた理由` : '台帳の論文: 0 本 (別名を足す)'}
+      </button>
 
       {journal && <RecentPapers venue={venue} />}
       {journal && <JournalIssues venue={venue} now={now} />}

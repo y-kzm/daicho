@@ -31,7 +31,7 @@ export const JP_JOURNALS: JournalHit[] = LIST.map((b) => ({
   data: {
     venue: {
       kind: 'journal', acronym: '', name: b.name, org: b.org, field: '', core: '', impactFactor: '', siteUrl: b.siteUrl,
-      issn: b.issn, reviewTime: '', submitUrl: '', note: '', source: 'catalog', sourceKey: 'jp/' + b.slug,
+      issn: b.issn, reviewTime: '', submitUrl: '', aliases: [], note: '', source: 'catalog', sourceKey: 'jp/' + b.slug,
     },
     editions: [],
   },

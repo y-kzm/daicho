@@ -1,7 +1,7 @@
 import type { Entry } from '../../shared/types';
 import type { Venue } from '../../shared/venues';
 
-export type Named = Pick<Venue, 'acronym' | 'name'>;
+export type Named = Pick<Venue, 'acronym' | 'name'> & { aliases?: readonly string[] };
 
 /** 短い略称は、英単語と区別するために大文字と小文字まで一致したものだけを数える (DATE と date など) */
 const STRICT_MAX = 4;
@@ -80,7 +80,10 @@ export function explainer(v: Named): (t: VenueText) => string | null {
   // 略称が正式名の中に語として出てくるなら、頭文字を並べたものではなく普通の語 (Cloud Computing の CLOUD)
   const wordy = ` ${name} `.includes(` ${acrLow} `) && name !== acrLow;
   const capitals = (acr.match(/[A-Z]/g) ?? []).length >= 2;
+  // 別名は、利用者が登録した名前なので、語の並びとして含めば一致とする (大文字と小文字は区別しない)
+  const aliases = (v.aliases ?? []).map((a) => ({ a, n: norm(a), c: core(stem(a)) })).filter((x) => x.n.length >= 2);
   return (t) => {
+    for (const x of aliases) if (t.low.includes(` ${x.n} `) || (x.c.length >= 2 && t.core === x.c)) return `別名「${x.a}」を含む`;
     if (phrase && t.low.includes(phrase)) return `正式名「${v.name}」を含む`;
     if (lead && (t.core === lead || t.core === `${lead} ${acrLow}`)) return `主催者を除いた正式名「${v.name}」と同じ`;
     if (oneWord && t.core === oneWord) return `正式名「${v.name}」と同じ`;
