@@ -14,9 +14,9 @@ export const DEADLINE_LABELS: Record<DeadlineKind, string> = {
  * 取得元。manual = 手で入力・修正した、ccfddl / wikicfp = 会議の公開データ、openalex = 論文誌の公開データ、
  * ai = AI の候補を反映した、estimate = 前の年から予想で作ったまま (公開データに実際の日付が出たら置き換える)
  */
-export const VENUE_SOURCES = ['manual', 'ccfddl', 'wikicfp', 'openalex', 'ai', 'estimate'] as const;
+export const VENUE_SOURCES = ['manual', 'ccfddl', 'wikicfp', 'openalex', 'crossref', 'catalog', 'ai', 'estimate'] as const;
 /** 取り込みに使える取得元 */
-export const IMPORT_SOURCES = ['ccfddl', 'wikicfp', 'openalex'] as const;
+export const IMPORT_SOURCES = ['ccfddl', 'wikicfp', 'openalex', 'crossref', 'catalog'] as const;
 export type VenueSource = (typeof VENUE_SOURCES)[number];
 
 export const VENUES_MAX = 200;
@@ -67,6 +67,10 @@ export interface Venue {
   reviewTime: string;
   /** 投稿先の URL */
   submitUrl: string;
+  /** 論文誌の最近の号 (新しい順)。国際会議では空 */
+  issues: JournalIssue[];
+  /** 号を確認した日 (YYYY-MM-DD)。未確認は空 */
+  issuesCheckedAt: string;
   note: string;
   source: VenueSource;
   sourceKey: string;
@@ -82,7 +86,7 @@ export interface VenueData {
 
 export type DeadlineInput = Omit<VenueDeadline, 'id'>;
 export type EditionInput = Omit<VenueEdition, 'id' | 'deadlines'> & { deadlines: DeadlineInput[] };
-export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived'>;
+export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived' | 'issues' | 'issuesCheckedAt'>;
 /** 公開データからの取り込み (1 会議ぶん) */
 export interface VenueImport { venue: VenueInput; editions: EditionInput[] }
 
@@ -135,6 +139,28 @@ export function sameSeries(a: string, b: string, acronym = ''): boolean {
   if (!x.size || !y.size) return true;
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared / Math.min(x.size, y.size) >= 0.5;
+}
+
+/** 論文誌の 1 号 */
+export interface JournalIssue {
+  volume: string;
+  issue: string;
+  /** 出た月 (YYYY-MM)。月が無い場合は YYYY */
+  date: string;
+  /** その号の論文の数 (取得した範囲の中で) */
+  articles: number;
+}
+
+export const ISSUES_MAX = 12;
+/** 最新号からこの月数より空いていたら、出版が止まっているとみなす */
+export const STALLED_MONTHS = 12;
+
+/** 最新号が出てからの月数。号が無い場合は null */
+export function monthsSinceLatest(issues: readonly JournalIssue[], now: Date): number | null {
+  const d = issues[0]?.date;
+  if (!d || !/^\d{4}(-\d{2})?$/.test(d)) return null;
+  const [y, m] = [Number(d.slice(0, 4)), d.length > 4 ? Number(d.slice(5, 7)) : 12];
+  return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
 }
 
 /* ---------- 時刻 ---------- */

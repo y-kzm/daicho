@@ -9,6 +9,7 @@ import { venuesApi } from './api';
 import type { EditionTarget } from './EditionDialog';
 import { editionDates, entriesOf, localWhen, originalWhen, remaining, urgency } from './format';
 import { useVenues } from './VenuesContext';
+import { JournalIssues } from './JournalIssues';
 import { WORDS } from './words';
 
 interface Props {
@@ -95,6 +96,8 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition }: Prop
         <button type="button" className="linkbtn" onClick={showPapers}>台帳にある論文 {papers.length} 件を表示</button>
       )}
 
+      {journal && <JournalIssues venue={venue} now={now} />}
+
       <section className="dp-sec">
         <h3>{w.units}</h3>
         {!venue.editions.length && <div className="df-note">{journal ? '特集号は登録されていません。通常の投稿には締切がないので、空のままで構いません。' : 'まだ開催が登録されていません。'}</div>}
@@ -162,6 +165,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition }: Prop
       {venue.source === 'ccfddl' && <div className="df-note vn-src">締切の一部は、公開データ ccfddl/ccf-deadlines (MIT License) から取り込みました。</div>}
       {venue.source === 'wikicfp' && <div className="df-note vn-src">日程の一部は、WikiCFP (CC BY-SA 3.0) から取り込みました。会議のサイトで確かめてください。</div>}
       {venue.source === 'openalex' && <div className="df-note vn-src">名前、ISSN、出版社は、OpenAlex (CC0) から取り込みました。</div>}
+      {journal && (venue.source === 'crossref' || venue.issues.length > 0) && <div className="df-note vn-src">名前、ISSN、出版社と号の情報は、Crossref から取得しました。</div>}
     </aside>
   );
 }

@@ -407,7 +407,8 @@ Access の設定を誤っても API が開かないように、Worker 自身に�
 |---|---|
 | 公開データから追加 | [ccfddl/ccf-deadlines](https://github.com/ccfddl/ccf-deadlines) (MIT License)。ブラウザが直接取得します |
 | WikiCFP で探す | [WikiCFP](http://www.wikicfp.com/) (CC BY-SA 3.0)。検索したときだけ、Worker が検索結果と会議のページを取得します。取得の間隔は 5 秒以上あけ、結果は 6 時間保持します |
-| 論文誌を検索して追加 | [OpenAlex](https://openalex.org/) (CC0)。ブラウザが直接取得します。API キーは不要で、1 日の回数に上限があります |
+| 論文誌を検索して追加、最近の号 | [Crossref](https://www.crossref.org/)。ブラウザが直接取得します。API キーは不要です |
+| 和文誌 (情報処理学会、電子情報通信学会など) | Daicho に内蔵した一覧。号の情報は取得できません |
 | サイトを探す | 前の年のサイトの URL から、年を置き換えた候補を Worker が取得して確かめます |
 | サイトから候補を読み取る | Worker がサイトを取得し、登録済みの LLM の API キーで日程を読み取ります (手順 6) |
 
@@ -415,7 +416,8 @@ Access の設定を誤っても API が開かないように、Worker 自身に�
 
 - IEEE には、これからの会議の日程や締切を返す公開の API がありません。IEEE の会議は、上の 2 つの公開データか WikiCFP から取り込みます。
 - WikiCFP は利用者が投稿した情報です。締切は日付だけで、時刻とタイムゾーンはありません。Daicho は AoE として扱うので、取り込んだあとに会議のサイトで確かめてください。
-- OpenAlex には、Impact Factor と査読期間はありません。追加したあとに入力します。
+- Crossref には、Impact Factor と査読期間はありません。追加したあとに入力します。
+- 和文誌は Crossref にも J-STAGE にも無いため、最近の号は出ません。論文誌のサイトで確認してください。
 
 ---
 

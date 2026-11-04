@@ -7,12 +7,13 @@ import { httpFor, jsonBody } from '../routes/context';
 import { parseIdParam, str } from '../validate';
 import {
   deleteEdition, deleteVenue, getCalendarToken, getEdition, getVenue, importVenue, insertEdition, insertVenue, loadVenues,
-  setArchived, setCalendarToken, updateEdition, updateVenue,
+  setArchived, setCalendarToken, setIssues, updateEdition, updateVenue,
 } from './db';
 import { extractEdition } from './extract';
 import { buildIcs } from './ics';
 import { findSite, isPublicUrl } from './site';
-import { parseEditionInput, parseVenueImport, parseVenueInput, webUrl } from './validate';
+import { parseEditionInput, parseIssues, parseVenueImport, parseVenueInput, webUrl } from './validate';
+import { todayJst } from '../date';
 import { loadWikicfpEvent, searchWikicfp } from './wikicfp';
 
 const venues = new Hono<{ Bindings: Env }>();
@@ -82,6 +83,12 @@ venues.patch('/:id/archived', async (c) => {
 
 venues.delete('/:id', async (c) => {
   await deleteVenue(c.env.DB, idOf(c));
+  return c.json(await data(c.env.DB));
+});
+
+// 論文誌の最近の号を保存する (画面が Crossref から取得する。Cloudflare の共有の IP から多く問い合わせないように)
+venues.put('/:id/issues', async (c) => {
+  await setIssues(c.env.DB, idOf(c), parseIssues(await jsonBody(c)), todayJst());
   return c.json(await data(c.env.DB));
 });
 

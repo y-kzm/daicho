@@ -14,6 +14,7 @@ import { JournalRow } from './JournalRow';
 import { VenueDialog } from './VenueDialog';
 import { VenuePanel } from './VenuePanel';
 import { VenueRow } from './VenueRow';
+import { useAutoIssues } from './useAutoIssues';
 import { useVenues, VenuesGate } from './VenuesContext';
 import { WORDS } from './words';
 
@@ -52,6 +53,8 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
   const now = useMemo(() => new Date(), [data]);
   const upcoming = useMemo(() => upcomingDeadlines(venues, now), [venues, now]);
   const active = venues.filter((v) => !v.archived);
+  // 論文誌の画面を開いたら、古くなった「最近の号」を裏で確認する
+  useAutoIssues(venues, kind === 'journal');
   const archived = venues.filter((v) => v.archived);
   const selected = venues.find((v) => v.id === selectedId) ?? null;
   const close = () => setDialog({ kind: 'none' });

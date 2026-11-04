@@ -24,7 +24,7 @@ export const WORDS: Record<VenueKind, Words> = {
     unit: '特集号', units: '特集号',
     lead: '投稿先として追跡している論文誌を並べます。',
     empty: 'まだ論文誌がありません',
-    emptyNote: '名前で検索すると、ISSN と出版社を入れた状態で追加できます。',
+    emptyNote: '名前か ISSN で検索すると、出版社と最近の号を入れた状態で追加できます。和文誌も探せます。',
     search: '検索して追加', listLabel: '論文誌',
   },
 };

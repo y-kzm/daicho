@@ -1,6 +1,6 @@
 import {
-  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, IMPORT_SOURCES, isDueLocal, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
-  type DeadlineInput, type DeadlineKind, type EditionInput, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
+  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, IMPORT_SOURCES, ISSUES_MAX, isDueLocal, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
+  type DeadlineInput, type JournalIssue, type DeadlineKind, type EditionInput, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
 } from '../../shared/venues';
 import { AppError } from '../errors';
 import { str } from '../validate';
@@ -105,6 +105,20 @@ export function parseEditionInput(body: unknown): EditionInput {
     note: text(b.note, NOTE_MAX),
     deadlines: list.map(parseDeadlineInput),
   };
+}
+
+/** 画面が Crossref から取得した号の一覧を検証する */
+export function parseIssues(body: unknown): JournalIssue[] {
+  const list = obj(body).issues;
+  if (!Array.isArray(list) || list.length > ISSUES_MAX) throw new AppError('号の一覧が不正です。');
+  return list.map((v) => {
+    const b = obj(v);
+    const date = str(b.date);
+    if (!/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(date)) throw new AppError('号の日付が不正です。');
+    const articles = typeof b.articles === 'number' ? b.articles : NaN;
+    if (!Number.isInteger(articles) || articles < 0 || articles > 100000) throw new AppError('号の論文数が不正です。');
+    return { volume: text(b.volume, 20), issue: text(b.issue, 20), date, articles };
+  });
 }
 
 export function parseVenueImport(body: unknown): VenueImport {

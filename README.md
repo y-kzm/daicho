@@ -115,7 +115,8 @@ DOI を貼り付けるだけで、書誌情報から日本語要約までが埋�
 **論文誌**
 
 - **投稿先の情報** — 出版社、ISSN、Impact Factor、査読期間の目安、投稿先の URL を持ちます
-- **検索して追加** — [OpenAlex](https://openalex.org/) (CC0) から、名前、ISSN、出版社を取り込みます。台帳の論文にある論文誌を、候補として出します
+- **検索して追加** — [Crossref](https://www.crossref.org/) の論文誌の一覧から、名前か ISSN で探して取り込みます。候補には出版社、ISSN、論文の数、最新号が出て、出版社 (IEEE、ACM、Elsevier、IEICE など) で絞り込めます。情報処理学会と電子情報通信学会の和文誌は、Daicho に内蔵した一覧から出します。台帳の論文にある論文誌も候補に出します
+- **最近の号** — いつ何号が出たかを、Crossref から取得して表示します。1 年以上新しい号が出ていない論文誌には「止まっている」と出るので、改名や廃刊に気づけます。論文誌の画面を開くと、1 週間以上確認していないものを自動で確認します
 - **特集号** — 特集号ごとに、募集のページと締切を登録できます。締切は、カレンダーにも出ます
 
 ### 📁 プロジェクト (開くと画面全体がそのプロジェクトに絞られる)
@@ -166,7 +167,8 @@ flowchart TD
 |---|---|
 | [Crossref API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) | 学術論文の DOI メタデータの取得 (第1候補) |
 | [Semantic Scholar API](https://www.semanticscholar.org/product/api) | 学術論文の DOI メタデータの取得  (第2候補) |
-| [OpenAlex API](https://help.openalex.org/api/)| 学術論文の DOI メタデータの取得  (第3候補)、論文誌の検索 |
+| [OpenAlex API](https://help.openalex.org/api/)| 学術論文の DOI メタデータの取得  (第3候補)、Open Access の判定 |
+| [Crossref API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) (論文誌) | 論文誌の検索と最近の号。ブラウザから直接取得 |
 | [DataCite API](https://support.datacite.org/docs/api) | arXiv 等のプレプリント論文の DOI メタデータの取得 |
 | [JaLC API](https://api.japanlinkcenter.org/api-docs/index.html) | 日本の学会誌 (IEICE 和文誌など) の メタデータの取得 |
 | [IETF Datatracker API](https://datatracker.ietf.org/api/) | Internet-Draft のメタデータの取得 |

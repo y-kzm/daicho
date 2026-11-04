@@ -1,4 +1,5 @@
-import { daysUntil, editionTitle, venueTitle, type UpcomingDeadline, type Venue } from '../../shared/venues';
+import { daysUntil, editionTitle, monthsSinceLatest, STALLED_MONTHS, venueTitle, type UpcomingDeadline, type Venue } from '../../shared/venues';
+import { issueName, issueYm } from './JournalIssues';
 import { localWhen, remaining, urgency } from './format';
 
 interface Props {
@@ -10,9 +11,12 @@ interface Props {
   onSelect: () => void;
 }
 
-/** 論文誌の一覧の 1 行。出版社と査読期間、特集号の締切を並べる */
+/** 論文誌の一覧の 1 行。出版社と最新号、特集号の締切を並べる */
 export function JournalRow({ venue: v, next, papers, now, selected, onSelect }: Props) {
   const days = next ? daysUntil(next.at, now) : 0;
+  const latest = v.issues[0];
+  const months = monthsSinceLatest(v.issues, now);
+  const stalled = months !== null && months > STALLED_MONTHS;
   return (
     <button type="button" className={'vn-row' + (selected ? ' on' : '')} aria-pressed={selected} onClick={onSelect}>
       <span className="vn-row-top">
@@ -30,9 +34,15 @@ export function JournalRow({ venue: v, next, papers, now, selected, onSelect }: 
         </span>
       </span>
       <span className="vn-facts">
-        <span className={'vn-fact' + (v.reviewTime ? '' : ' none')}>
-          <span className="vn-fact-k">査読期間</span>
-          <span className="vn-fact-v">{v.reviewTime || '未登録'}</span>
+        <span className={'vn-fact' + (latest ? (stalled ? ' stalled' : '') : ' none')}>
+          <span className="vn-fact-k">最新号</span>
+          {latest ? (
+            <>
+              <span className="vn-fact-v">{issueYm(latest.date)}</span>
+              <span className="vn-fact-place">{issueName(latest.volume, latest.issue)}</span>
+              {stalled && <span className="vn-fact-left">止まっている</span>}
+            </>
+          ) : <span className="vn-fact-v">{v.issuesCheckedAt ? '号の情報なし' : '未確認'}</span>}
         </span>
         <span className={'vn-fact' + (next ? ' ' + urgency(days) : ' none')}>
           <span className="vn-fact-k">特集号</span>

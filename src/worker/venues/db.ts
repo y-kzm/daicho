@@ -1,12 +1,12 @@
 import {
   sameSeries, VENUES_MAX, type DeadlineInput, type DeadlineKind, type EditionInput, type Venue, type VenueDeadline, type VenueEdition,
-  type VenueImport, type VenueInput, type VenueKind, type VenueSource,
+  type JournalIssue, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
 } from '../../shared/venues';
 import { AppError, notFound } from '../errors';
 
 interface VenueRow {
   id: number; kind: string; acronym: string; name: string; org: string; field: string; core: string; impact_factor: string;
-  site_url: string; issn: string; review_time: string; submit_url: string; note: string; source: string; source_key: string; archived: number;
+  site_url: string; issn: string; review_time: string; submit_url: string; recent_issues?: string; issues_checked_at?: string; note: string; source: string; source_key: string; archived: number;
 }
 interface EditionRow {
   id: number; venue_id: number; year: number; label: string; site_url: string; place: string; date_text: string;
@@ -26,9 +26,28 @@ const toEdition = (r: EditionRow, deadlines: VenueDeadline[]): VenueEdition => (
   startDate: r.start_date, endDate: r.end_date, estimated: r.estimated === 1, source: r.source as VenueSource, note: r.note, deadlines,
 });
 
+/** 保存した号の一覧を読む。壊れた値は空として読む */
+function parseIssues(v: string | undefined): JournalIssue[] {
+  try {
+    const a: unknown = JSON.parse(v || '[]');
+    return Array.isArray(a) ? (a as JournalIssue[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function setIssues(db: D1Database, id: number, issues: JournalIssue[], today: string): Promise<void> {
+  const r = await db
+    .prepare("UPDATE venues SET recent_issues = ?, issues_checked_at = ? WHERE id = ? AND kind = 'journal'")
+    .bind(JSON.stringify(issues), today, id)
+    .run();
+  if (r.meta.changes === 0) throw notFound('論文誌');
+}
+
 const toVenue = (r: VenueRow, editions: VenueEdition[]): Venue => ({
   id: r.id, kind: r.kind as VenueKind, acronym: r.acronym, name: r.name, org: r.org, field: r.field, core: r.core,
-  impactFactor: r.impact_factor, siteUrl: r.site_url, issn: r.issn, reviewTime: r.review_time, submitUrl: r.submit_url, note: r.note, source: r.source as VenueSource, sourceKey: r.source_key,
+  impactFactor: r.impact_factor, siteUrl: r.site_url, issn: r.issn, reviewTime: r.review_time, submitUrl: r.submit_url,
+  issues: parseIssues(r.recent_issues), issuesCheckedAt: r.issues_checked_at ?? '', note: r.note, source: r.source as VenueSource, sourceKey: r.source_key,
   archived: r.archived === 1, editions,
 });
 

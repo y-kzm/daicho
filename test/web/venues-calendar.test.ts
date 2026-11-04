@@ -15,7 +15,7 @@ const edition = (over: Partial<VenueEdition> = {}): VenueEdition => ({
 });
 const venue = (over: Partial<Venue> = {}): Venue => ({
   id: 1, kind: 'conference', acronym: 'IMC', name: 'Internet Measurement Conference', org: '', field: '', core: '', impactFactor: '',
-  siteUrl: '', issn: '', reviewTime: '', submitUrl: '', note: '', source: 'manual', sourceKey: '', archived: false, editions: [edition()], ...over,
+  siteUrl: '', issn: '', reviewTime: '', submitUrl: '', issues: [], issuesCheckedAt: '', note: '', source: 'manual', sourceKey: '', archived: false, editions: [edition()], ...over,
 });
 /** 日本時間の日付 */
 const jst = (d: Date): string => new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 10);

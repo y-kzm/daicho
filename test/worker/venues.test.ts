@@ -65,6 +65,33 @@ describe('journals', () => {
     expect(again.json.venues[0]).toMatchObject({ source: 'openalex', issn: '1063-6692', impactFactor: '3.7', reviewTime: '3 か月', note: 'mine' });
   });
 
+  it('stores recent issues for a journal and checks them', async () => {
+    const r = await call<Data>('POST', '/api/venues/import', { venue: journal({ source: 'crossref', sourceKey: '1063-6692' }), editions: [] });
+    const id = r.json.venues[0]!.id;
+    expect(r.json.venues[0]).toMatchObject({ issues: [], issuesCheckedAt: '' });
+    const issues = [{ volume: '32', issue: '6', date: '2024-12', articles: 25 }, { volume: '32', issue: '5', date: '2024', articles: 3 }];
+    const ok = await call<Data>('PUT', `/api/venues/${id}/issues`, { issues });
+    expect(ok.status).toBe(200);
+    expect(ok.json.venues[0]!.issues).toEqual(issues);
+    expect(ok.json.venues[0]!.issuesCheckedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const bad of [{ issues: 'x' }, { issues: [{ ...issues[0], date: '2024-13' }] }, { issues: [{ ...issues[0], articles: -1 }] },
+      { issues: Array(13).fill(issues[0]) }, {}]) {
+      expect((await call('PUT', `/api/venues/${id}/issues`, bad)).status, JSON.stringify(bad).slice(0, 40)).toBe(400);
+    }
+    const conf = (await call<Data>('POST', '/api/venues', venueInput())).json.id!;
+    expect((await call('PUT', `/api/venues/${conf}/issues`, { issues })).status).toBe(404);
+    // 編集しても号は消えない
+    await call('PUT', `/api/venues/${id}`, journal({ note: 'x' }));
+    expect((await load()).venues.find((v) => v.id === id)!.issues).toEqual(issues);
+  });
+
+  it('imports journals from Crossref and the built-in list', async () => {
+    const a = await call<Data>('POST', '/api/venues/import', { venue: journal({ source: 'crossref', sourceKey: '1063-6692' }), editions: [] });
+    const b = await call<Data>('POST', '/api/venues/import', { venue: journal({ name: '情報処理学会論文誌', acronym: '', issn: '', source: 'catalog', sourceKey: 'jp/ipsj-journal' }), editions: [] });
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(b.json.venues.map((v) => v.source).sort()).toEqual(['catalog', 'crossref']);
+  });
+
   it('refuses to import from a source that is not a public dataset', async () => {
     for (const source of ['manual', 'ai', 'estimate', 'other']) {
       const res = await call('POST', '/api/venues/import', { venue: journal({ source: source as VenueInput['source'], sourceKey: 'k' }), editions: [] });

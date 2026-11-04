@@ -1,5 +1,5 @@
 import type { LlmProvider } from '../../shared/types';
-import type { EditionInput, ExtractedEdition, SiteSearchResult, VenueData, VenueImport, VenueInput, WikicfpHit } from '../../shared/venues';
+import type { EditionInput, ExtractedEdition, JournalIssue, SiteSearchResult, VenueData, VenueImport, VenueInput, WikicfpHit } from '../../shared/venues';
 import { call } from '../api';
 
 const LONG_MS = 90000;
@@ -11,6 +11,7 @@ export const venuesApi = {
   add: (v: VenueInput) => call<VenueData & { id: number }>('POST', '/venues', v),
   update: (id: number, v: VenueInput) => call<VenueData>('PUT', `/venues/${id}`, v),
   setArchived: (id: number, archived: boolean) => call<VenueData>('PATCH', `/venues/${id}/archived`, { archived }),
+  setIssues: (id: number, issues: JournalIssue[]) => call<VenueData>('PUT', `/venues/${id}/issues`, { issues }),
   remove: (id: number) => call<VenueData>('DELETE', `/venues/${id}`),
   addEdition: (venueId: number, e: EditionInput) => call<VenueData & { id: number }>('POST', `/venues/${venueId}/editions`, e),
   nextEdition: (venueId: number) =>

@@ -227,3 +227,18 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
   .vn-col { width: auto !important; margin: 0; }
   .vn-col:empty { display: none; }
 }
+
+/* ---------- 論文誌の検索と最近の号 ---------- */
+.vn-jr-groups { margin: 4px 0 2px; }
+.vn-catalog li.vn-jr-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.vn-jr-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vn-jr-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.vn-jr-latest { color: var(--ink-2); }
+.vn-jr-latest.stalled, .vn-fact.stalled .vn-fact-left { color: var(--r-skim); font-weight: 600; }
+.vn-jr-jp { padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.vn-issues { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vn-issues th { text-align: left; font-weight: 400; color: var(--ink-3); padding: 2px 8px 4px 0; border-bottom: 1px solid var(--line-soft); }
+.vn-issues td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line-soft); }
+.vn-issues td:last-child, .vn-issues th:last-child { text-align: right; padding-right: 0; }
+.vn-stalled { color: var(--r-skim); margin-bottom: 6px; }
+.vn-src-date { font-size: 11.5px; color: var(--ink-3); align-self: center; }
