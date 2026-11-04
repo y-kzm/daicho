@@ -59,6 +59,14 @@ export const isVenueName = (s: string): boolean => !NOT_VENUE.test(s);
  * - 略称が普通の語でもある場合 (CLOUD、Networking) は、表記が大文字で一致するか、名前全体が一致するものに限る
  */
 export function matcher(v: Named): (t: VenueText) => boolean {
+  const why = explainer(v);
+  return (t) => why(t) !== null;
+}
+
+/**
+ * 照合し、一致した理由を返す (一致しなければ null)。画面で「なぜ数えたか」を見せるために使う
+ */
+export function explainer(v: Named): (t: VenueText) => string | null {
   const acr = v.acronym.trim();
   const acrLow = norm(acr);
   const name = norm(v.name);
@@ -73,12 +81,12 @@ export function matcher(v: Named): (t: VenueText) => boolean {
   const wordy = ` ${name} `.includes(` ${acrLow} `) && name !== acrLow;
   const capitals = (acr.match(/[A-Z]/g) ?? []).length >= 2;
   return (t) => {
-    if (phrase && t.low.includes(phrase)) return true;
-    if (lead && (t.core === lead || t.core === `${lead} ${acrLow}`)) return true;
-    if (oneWord && t.core === oneWord) return true;
-    if (!exact) return false;
-    if (t.core === acrLow && acr.length > STRICT_MAX) return true;
-    if (t.raw.includes(exact)) return capitals || t.core === acrLow;
-    return acr.length > STRICT_MAX && !wordy && t.low.includes(` ${acrLow} `);
+    if (phrase && t.low.includes(phrase)) return `正式名「${v.name}」を含む`;
+    if (lead && (t.core === lead || t.core === `${lead} ${acrLow}`)) return `主催者を除いた正式名「${v.name}」と同じ`;
+    if (oneWord && t.core === oneWord) return `正式名「${v.name}」と同じ`;
+    if (!exact) return null;
+    if (t.core === acrLow && acr.length > STRICT_MAX) return `略称「${acr}」と同じ`;
+    if (t.raw.includes(exact)) return capitals || t.core === acrLow ? `略称「${acr}」を語として含む` : null;
+    return acr.length > STRICT_MAX && !wordy && t.low.includes(` ${acrLow} `) ? `略称「${acr}」を語として含む (大文字と小文字は区別しない)` : null;
   };
 }

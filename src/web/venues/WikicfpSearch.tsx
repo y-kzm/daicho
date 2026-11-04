@@ -37,11 +37,22 @@ export function WikicfpSearch({ query, onImported }: Props) {
       setBusy('');
     }
   };
-  const add = async (hit: WikicfpHit) => {
+  // 同じ略称の会議を追跡している場合は、取り込み先を先に選んでもらう (自動で混ぜない)
+  const [ask, setAsk] = useState<{ hit: WikicfpHit; targets: { id: number; label: string }[] } | null>(null);
+  const sameAcronym = (title: string) => {
+    const words = new Set(title.toLowerCase().replace(/\b(19|20)\d{2}\b/g, ' ').split(/[^a-z0-9&*+]+/).filter(Boolean));
+    return data.venues.filter((v) => v.kind === 'conference' && v.acronym && words.has(v.acronym.toLowerCase()))
+      .map((v) => ({ id: v.id, label: `${v.acronym} (${v.name})` }));
+  };
+  const add = async (hit: WikicfpHit, into?: number | 'new') => {
     if (busy !== '') return;
+    const targets = sameAcronym(hit.title);
+    if (into === undefined && targets.length) { setAsk({ hit, targets }); return; }
+    setAsk(null);
     setBusy(hit.eventId);
     try {
-      const r = await venuesApi.importVenue(await venuesApi.wikicfpEvent(hit.eventId));
+      const ev = await venuesApi.wikicfpEvent(hit.eventId);
+      const r = await venuesApi.importVenue(into === undefined ? ev : { ...ev, into });
       apply(r);
       onImported(r.summary.venueId);
       const s = r.summary;
@@ -79,6 +90,16 @@ export function WikicfpSearch({ query, onImported }: Props) {
               <button type="button" className="sbtn" disabled={busy !== ''} aria-label={`${h.title} を取り込む`} onClick={() => void add(h)}>
                 {busy === h.eventId ? '取り込み中…' : '取り込む'}
               </button>
+              {ask?.hit.eventId === h.eventId && (
+                <div className="vn-wk-ask" role="group" aria-label="取り込み先">
+                  <span>同じ略称の会議を追跡しています。どこに取り込みますか。</span>
+                  {ask.targets.map((t) => (
+                    <button key={t.id} type="button" className="sbtn" onClick={() => void add(h, t.id)}>{t.label} に開催を足す</button>
+                  ))}
+                  <button type="button" className="sbtn" onClick={() => void add(h, 'new')}>別の会議として追加</button>
+                  <button type="button" className="linkbtn" onClick={() => setAsk(null)}>やめる</button>
+                </div>
+              )}
             </li>
           ))}
           {!hits.length && <li className="vn-none">「{asked}」は見つかりません。手入力で追加できます。</li>}

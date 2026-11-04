@@ -220,7 +220,13 @@ export async function deleteEdition(db: D1Database, id: number): Promise<void> {
  * 取り込み先の会議を探す。WikiCFP は略称が識別子なので、略称が同じ別の会議 (ICCS など) と混ざらないように、
  * 名前が大きく違うものは別の会議として登録する (識別子に連番を付ける)。
  */
-async function findImported(db: D1Database, v: VenueInput): Promise<{ found: { id: number } | null; venue: VenueInput }> {
+async function findImported(db: D1Database, v: VenueInput, into?: number | 'new'): Promise<{ found: { id: number } | null; venue: VenueInput }> {
+  // 取り込み先を利用者が選んだ場合は、それに従う
+  if (typeof into === 'number') {
+    const target = await db.prepare('SELECT id FROM venues WHERE id = ? AND kind = ?').bind(into, v.kind).first<{ id: number }>();
+    if (!target) throw notFound('取り込み先の会議・論文誌');
+    return { found: target, venue: v };
+  }
   if (v.source !== 'wikicfp') {
     const found = await db.prepare('SELECT id FROM venues WHERE source = ? AND source_key = ?').bind(v.source, v.sourceKey).first<{ id: number }>();
     if (found || v.kind !== 'journal' || !v.issn) return { found, venue: v };
@@ -232,7 +238,7 @@ async function findImported(db: D1Database, v: VenueInput): Promise<{ found: { i
     .prepare("SELECT id, name, source_key FROM venues WHERE source = ? AND (source_key = ? OR source_key LIKE ? ESCAPE '!') ORDER BY id")
     .bind(v.source, v.sourceKey, `${v.sourceKey.replace(/[!%_]/g, '!$&')}#%`)
     .all<{ id: number; name: string; source_key: string }>()).results;
-  const same = rows.find((r) => sameSeries(r.name, v.name, v.acronym));
+  const same = into === 'new' ? undefined : rows.find((r) => sameSeries(r.name, v.name, v.acronym));
   if (same) return { found: { id: same.id }, venue: v };
   if (!rows.length) return { found: null, venue: v };
   const used = new Set(rows.map((r) => r.source_key));
@@ -249,10 +255,14 @@ export interface ImportSummary { venueId: number; created: boolean; added: numbe
  * 保存し直した開催 (手で直したもの、AI の候補を反映したもの) は source = manual になり、そのまま残す。
  */
 export async function importVenue(db: D1Database, data: VenueImport, now: string): Promise<ImportSummary> {
-  const { found, venue } = await findImported(db, data.venue);
+  const { found, venue } = await findImported(db, data.venue, data.into);
   const venueId = found ? found.id : await insertVenue(db, venue, now);
   const summary: ImportSummary = { venueId, created: !found, added: 0, updated: 0, kept: 0 };
-  if (found) {
+  // 別の取得元の会議に取り込む場合 (WikiCFP の開催を ccfddl の会議に足すなど) は、名前と略称を変えない
+  const sameSource = found
+    ? (await db.prepare('SELECT source FROM venues WHERE id = ?').bind(venueId).first<{ source: string }>())?.source === data.venue.source
+    : false;
+  if (found && sameSource) {
     // 名前・略称・順位などは公開データに合わせる。メモと、利用者が入れた分野・IF は残す
     await db
       .prepare(`UPDATE venues SET acronym = ?, name = ?, core = CASE WHEN ? != '' THEN ? ELSE core END,

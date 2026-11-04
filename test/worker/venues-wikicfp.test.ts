@@ -192,6 +192,21 @@ describe('routes', () => {
     expect(r3.json.venues).toHaveLength(2);
   });
 
+  it('imports into the conference the user chose, or as a new one', async () => {
+    serve();
+    const ev = (await call<VenueImport & ErrorBody>('GET', '/api/venues/wikicfp/events/1001')).json;
+    const mine = (await call<Data & { id?: number }>('POST', '/api/venues', { kind: 'conference', acronym: 'FOO', name: 'My Foo' })).json.id!;
+    const r = await call<Data>('POST', '/api/venues/import', { ...ev, into: mine });
+    expect(r.json.summary).toMatchObject({ venueId: mine, created: false, added: 1 });
+    // 別の取得元の会議に足した場合は、名前を変えない
+    expect(r.json.venues.find((v) => v.id === mine)).toMatchObject({ name: 'My Foo', source: 'manual' });
+    const n = await call<Data>('POST', '/api/venues/import', { ...ev, into: 'new' });
+    expect(n.json.summary).toMatchObject({ created: true });
+    const again = await call<Data>('POST', '/api/venues/import', { ...ev, into: 'new' });
+    expect(again.json.venues.filter((v) => v.source === 'wikicfp').map((v) => v.sourceKey).sort()).toEqual(['wikicfp/foo', 'wikicfp/foo#2']);
+    for (const bad of [0, -1, 'x', 999]) expect((await call('POST', '/api/venues/import', { ...ev, into: bad })).status, String(bad)).toBeGreaterThanOrEqual(400);
+  });
+
   it('rejects a bad query, a bad id and a missing event', async () => {
     serve();
     expect((await call<ErrorBody>('GET', '/api/venues/wikicfp/search?q=')).status).toBe(400);

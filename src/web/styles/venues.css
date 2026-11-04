@@ -299,3 +299,19 @@ a.vn-pl-title:hover { text-decoration: underline; }
 .vn-rp li a, .vn-rp li > span:first-child { color: var(--ink); font-weight: 600; text-decoration: none; line-height: 1.45; overflow-wrap: anywhere; }
 .vn-rp li a:hover { text-decoration: underline; }
 .vn-rp-meta { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* ---------- 取得元の印と、数えた理由 ---------- */
+.vn-src-badge {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; vertical-align: 1px; white-space: nowrap;
+  font-size: 11px; font-weight: 600; line-height: 18px; background: var(--line-soft); color: var(--ink-2); cursor: help;
+}
+.vn-src-badge.s-estimate { background: #F6ECD9; color: var(--r-skim); }
+.vn-src-badge.s-ai { background: #EFE7F6; color: var(--c-maybe); }
+.vn-src-badge.s-wikicfp { background: #F6ECD9; color: var(--c-watch); }
+.vn-src-badge.s-ccfddl, .vn-src-badge.s-crossref, .vn-src-badge.s-openalex, .vn-src-badge.s-catalog { background: var(--accent-soft); color: var(--accent); }
+.vn-src .vn-src-badge { margin: 0 2px 0 0; }
+.vn-why { font-size: 11.5px; color: var(--r-done); }
+.vn-pl-main .linkbtn.vn-pl-title { text-align: left; padding: 0; }
+.vn-wk-ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: var(--radius); background: var(--accent-soft); font-size: 12.5px; }
+.vn-wk-ask > span { flex: 1 1 100%; color: var(--ink); }
+.vn-pg-order { margin: 0; }

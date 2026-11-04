@@ -92,7 +92,11 @@ export type DeadlineInput = Omit<VenueDeadline, 'id'>;
 export type EditionInput = Omit<VenueEdition, 'id' | 'deadlines' | 'programCount' | 'programSource' | 'programFetchedAt'> & { deadlines: DeadlineInput[] };
 export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived' | 'issues' | 'issuesCheckedAt'>;
 /** 公開データからの取り込み (1 会議ぶん) */
-export interface VenueImport { venue: VenueInput; editions: EditionInput[] }
+/**
+ * 公開データからの取り込み (1 会議ぶん)。
+ * into: 取り込み先を利用者が選んだ場合だけ付く。会議の id ならその会議に、'new' なら別の会議として取り込む
+ */
+export interface VenueImport { venue: VenueInput; editions: EditionInput[]; into?: number | 'new' }
 
 /** AI がページから読み取った候補。保存はせず、利用者が選んで反映する */
 export interface ExtractedEdition {

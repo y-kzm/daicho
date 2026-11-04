@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { feedUrl } from '../../src/web/venues/api';
-import { editionDates, entriesOf, originalWhen, remaining, urgency } from '../../src/web/venues/format';
+import { editionDates, entriesOf, explainEntries, originalWhen, remaining, urgency } from '../../src/web/venues/format';
 import { entry } from './helpers';
 
 describe('remaining / urgency', () => {
@@ -77,6 +77,19 @@ describe('entriesOf', () => {
   it('does not match on a one-letter acronym or on nothing', () => {
     expect(entriesOf({ acronym: 'A', name: '' }, [entry({ id: 1, conference: 'A B C' })])).toEqual([]);
     expect(entriesOf({ acronym: '', name: '' }, es)).toEqual([]);
+  });
+});
+
+describe('explainEntries', () => {
+  it('says why each paper was counted', () => {
+    const list = [
+      entry({ id: 1, conference: 'Proceedings of the 2023 ACM on Internet Measurement Conference' }), entry({ id: 2, conference: 'Proc. ACM IMC 2023' }),
+      entry({ id: 3, conference: 'IMCOM' }),
+    ];
+    expect(explainEntries({ acronym: 'IMC', name: 'ACM Internet Measurement Conference' }, list).map((m) => [m.entry.id, m.reason])).toEqual([
+      [1, '正式名「ACM Internet Measurement Conference」を含む'], [2, '略称「IMC」を語として含む'],
+    ]);
+    expect(explainEntries({ acronym: '', name: 'Nature' }, [entry({ id: 1, journal: 'Nature' })])[0]).toMatchObject({ reason: '正式名「Nature」と同じ', text: 'Nature' });
   });
 });
 

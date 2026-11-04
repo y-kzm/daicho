@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { daysUntil, DEADLINE_LABELS, dueInstant, VENUE_KIND_LABELS, venueTitle, type Venue, type VenueEdition } from '../../shared/venues';
-import { navigate } from '../lib/router';
+import { PROGRAM_LABELS, VENUE_KIND_LABELS, venueTitle, type Venue, type VenueEdition } from '../../shared/venues';
 import { useAppData } from '../state/AppDataContext';
 import { useDialogs } from '../state/DialogContext';
-import { useLibrary } from '../state/LibraryContext';
 import { useToast } from '../state/useToast';
 import { venuesApi } from './api';
 import type { EditionTarget } from './EditionDialog';
 import type { ProgramTarget } from './ProgramDialog';
-import { editionDates, entriesOf, localWhen, originalWhen, remaining, urgency } from './format';
+import { editionDates, entriesOf } from './format';
 import { useVenues } from './VenuesContext';
 import { DeadlineTable } from './DeadlineTable';
 import { JournalIssues } from './JournalIssues';
+import { SourceBadge } from './SourceBadge';
+import { SOURCE_LABELS } from './sources';
+import { VenueEntriesDialog } from './VenueEntriesDialog';
 import { RecentPapers } from './RecentPapers';
 import { WORDS } from './words';
 
@@ -30,7 +31,6 @@ const isWeb = (u: string): boolean => /^https?:\/\//i.test(u);
 export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProgram }: Props) {
   const { run, apply } = useVenues();
   const { data: library } = useAppData();
-  const { selectSource, setQuery } = useLibrary();
   const { open } = useDialogs();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -63,12 +63,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
     kind: 'confirm', title: `${w.unit}を削除`, body: `${e.year} 年の${w.unit}${e.label ? `「${e.label}」` : ''}と、その締切を削除します。`, confirmLabel: '削除する',
     onConfirm: async () => { await run(() => venuesApi.removeEdition(e.id), '削除しました'); },
   });
-  const showPapers = () => {
-    selectSource({ kind: 'builtin', id: 'all' });
-    // 件数は論文だけを数えているので、一覧も論文に絞る
-    setQuery((q) => ({ ...q, search: venue.acronym || venue.name, kinds: ['paper'] }));
-    navigate({ name: 'library' });
-  };
+  const [showEntries, setShowEntries] = useState(false);
 
   return (
     <aside className="detail-panel vn-panel" aria-label={`${VENUE_KIND_LABELS[venue.kind]}の詳細`}>
@@ -97,7 +92,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
       </div>
       {venue.note && <p className="vn-note">{venue.note}</p>}
       {papers.length > 0 && (
-        <button type="button" className="linkbtn" onClick={showPapers}>台帳にある論文 {papers.length} 件を表示</button>
+        <button type="button" className="linkbtn" onClick={() => setShowEntries(true)}>台帳にある論文 {papers.length} 件と、数えた理由</button>
       )}
 
       {journal && <RecentPapers venue={venue} />}
@@ -111,7 +106,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
             <li key={e.id} className={e.estimated ? 'guess' : ''}>
               <div className="vn-ed-head">
                 <span className="vn-ed-year">{e.year}{e.label ? ` ${e.label}` : ''}</span>
-                {e.estimated && <span className="vn-guess" title="前の年から予想した内容です">予想</span>}
+                <SourceBadge source={e.estimated && e.source !== 'estimate' ? 'estimate' : e.source} />
                 <span className="spacer" />
                 <button type="button" className="sbtn" onClick={() => onEdition({ venue, edition: e })}>編集</button>
                 <button type="button" className="sbtn danger" aria-label={`${e.year} 年の${w.unit}を削除`} onClick={() => removeEdition(e)}>削除</button>
@@ -129,7 +124,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
               <DeadlineTable deadlines={e.deadlines} now={now} year={e.year} />
               {!journal && (
                 <button type="button" className="sbtn vn-pg-btn" onClick={() => onProgram({ venue, edition: e })}>
-                  {e.programCount > 0 ? `プログラム (${e.programCount} 本)` : 'プログラムを取得'}
+                  {e.programCount > 0 ? `プログラム (${e.programCount} 本 · ${e.programSource ? PROGRAM_LABELS[e.programSource].replace(/ \(.*\)$/, '') : ''})` : 'プログラムを取得'}
                 </button>
               )}
               {e.note && <p className="vn-note">{e.note}</p>}
@@ -153,10 +148,11 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
         </button>
         <button type="button" className="hbtn danger" onClick={remove}>削除</button>
       </div>
-      {venue.source === 'ccfddl' && <div className="df-note vn-src">締切の一部は、公開データ ccfddl/ccf-deadlines (MIT License) から取り込みました。</div>}
-      {venue.source === 'wikicfp' && <div className="df-note vn-src">日程の一部は、WikiCFP (CC BY-SA 3.0) から取り込みました。会議のサイトで確かめてください。</div>}
-      {venue.source === 'openalex' && <div className="df-note vn-src">名前、ISSN、出版社は、OpenAlex (CC0) から取り込みました。</div>}
-      {journal && (venue.source === 'crossref' || venue.issues.length > 0) && <div className="df-note vn-src">名前、ISSN、出版社と号の情報は、Crossref から取得しました。</div>}
+      <div className="df-note vn-src">
+        取得元: <SourceBadge source={venue.source} all /> {SOURCE_LABELS[venue.source].long}。
+        開催ごとの取得元は、年の横の印で示しています。
+      </div>
+      <VenueEntriesDialog venue={showEntries ? venue : null} onClose={() => setShowEntries(false)} />
     </aside>
   );
 }

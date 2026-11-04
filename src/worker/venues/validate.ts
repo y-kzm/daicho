@@ -160,5 +160,8 @@ export function parseVenueImport(body: unknown): VenueImport {
     if (seen.has(key)) throw new AppError('取り込むデータに、同じ年の開催が重複しています。');
     seen.add(key);
   }
-  return { venue, editions };
+  const into = b.into === undefined || b.into === null ? undefined : b.into === 'new' ? 'new' as const
+    : Number.isSafeInteger(b.into) && (b.into as number) > 0 ? (b.into as number) : null;
+  if (into === null) throw new AppError('取り込み先が不正です。');
+  return { venue, editions, ...(into !== undefined ? { into } : {}) };
 }

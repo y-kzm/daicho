@@ -1,6 +1,6 @@
 import { hasTime, isIsoDate, type Venue, type VenueDeadline, type VenueEdition } from '../../shared/venues';
 import type { Entry } from '../../shared/types';
-import { matcher, venueTextOf } from './match';
+import { explainer, venueTextOf } from './match';
 
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 const pad = (n: number): string => String(n).padStart(2, '0');
@@ -49,9 +49,19 @@ export function nextHeld(venue: Pick<Venue, 'editions'>, today: string): VenueEd
  * 追加の画面の候補と同じ規則で照合する (件数が画面によって変わらないように)。
  */
 export function entriesOf(venue: Pick<Venue, 'acronym' | 'name'>, entries: readonly Entry[]): Entry[] {
-  const test = matcher(venue);
-  return entries.filter((e) => {
+  return explainEntries(venue, entries).map((m) => m.entry);
+}
+
+export interface EntryMatch { entry: Entry; reason: string; text: string }
+
+/** 台帳の論文のうち、この会議・論文誌のものと、一致した理由 */
+export function explainEntries(venue: Pick<Venue, 'acronym' | 'name'>, entries: readonly Entry[]): EntryMatch[] {
+  const why = explainer(venue);
+  const out: EntryMatch[] = [];
+  for (const e of entries) {
     const t = venueTextOf(e);
-    return t !== null && test(t);
-  });
+    const reason = t ? why(t) : null;
+    if (reason) out.push({ entry: e, reason, text: [e.conference, e.journal].filter(Boolean).join(' / ') });
+  }
+  return out;
 }

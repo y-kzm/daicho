@@ -93,6 +93,7 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
 
       {showFetch && (
         <div className="vn-pg-fetch">
+          <p className="vn-dialog-note vn-pg-order">取得の方法は 2 つです。論文集が出ている会議は、まず「Crossref の論文集」を試し、見つからなければ「サイトから取得」を使ってください。どちらを使ったかは、取得後に表示します。</p>
           <section>
             <h3>Crossref の論文集から取得</h3>
             <p className="vn-dialog-note">ACM や IEEE のように、論文集に DOI がある会議に使えます。論文集が出る前の開催では見つかりません。</p>
