@@ -242,3 +242,29 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 .vn-issues td:last-child, .vn-issues th:last-child { text-align: right; padding-right: 0; }
 .vn-stalled { color: var(--r-skim); margin-bottom: 6px; }
 .vn-src-date { font-size: 11.5px; color: var(--ink-3); align-self: center; }
+
+/* ---------- 締切の表 (回ごとに 1 行) ---------- */
+.vn-dt-wrap { margin-top: 8px; overflow-x: auto; }
+.vn-dt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vn-dt th, .vn-dt td { padding: 5px 8px 5px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line-soft); }
+.vn-dt thead th { font-weight: 400; color: var(--ink-3); font-size: 11.5px; }
+.vn-dt tbody th { font-weight: 600; color: var(--ink-2); }
+.vn-dt td.past, .vn-dt-past td, .vn-dt-past th { color: var(--ink-3); }
+.vn-dt-past { opacity: .75; }
+.vn-dt-next td, .vn-dt-next th { color: var(--ink); font-weight: 600; }
+.vn-dt-next td.past { color: var(--ink-3); font-weight: 400; }
+.vn-dt-next { box-shadow: inset 2px 0 0 var(--accent); }
+.vn-dt-next th:first-child, .vn-dt-next td:first-child { padding-left: 8px; }
+.vn-dt-empty { color: var(--faint); }
+.vn-dt-left { text-align: right !important; padding-right: 0 !important; }
+.vn-dt-left.near { color: var(--r-skim) !important; }
+.vn-dt-left.soon { color: var(--danger) !important; }
+.vn-dt .vn-guess { margin-left: 4px; }
+.vn-dt-others { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12.5px; }
+.vn-dt-others li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.vn-dt-others li.past { color: var(--ink-3); }
+.vn-facts { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+/* 幅が足りないときは重ねずに、項目の中で詰める */
+.vn-fact { overflow: hidden; }
+.vn-fact-v, .vn-fact-left { flex-shrink: 0; }
+.vn-fact-place { min-width: 0; flex: 1 1 auto; }

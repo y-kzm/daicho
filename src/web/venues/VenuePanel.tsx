@@ -9,6 +9,7 @@ import { venuesApi } from './api';
 import type { EditionTarget } from './EditionDialog';
 import { editionDates, entriesOf, localWhen, originalWhen, remaining, urgency } from './format';
 import { useVenues } from './VenuesContext';
+import { DeadlineTable } from './DeadlineTable';
 import { JournalIssues } from './JournalIssues';
 import { WORDS } from './words';
 
@@ -121,26 +122,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition }: Prop
               {isWeb(e.siteUrl)
                 ? <a className="vn-link" href={e.siteUrl} target="_blank" rel="noopener">{journal ? '募集のページ' : `${e.year} 年のサイト`} ↗</a>
                 : <span className="vn-ed-nosite">{journal ? '募集のページは未登録' : `${e.year} 年のサイトは未登録`}</span>}
-              {e.deadlines.length > 0 && (
-                <ul className="vn-ed-deadlines" aria-label={`${e.year} 年の締切`}>
-                  {e.deadlines.map((d) => {
-                    const at = dueInstant(d.dueLocal, d.timezone);
-                    const days = at && at.getTime() >= now.getTime() ? daysUntil(at, now) : -1;
-                    return (
-                      <li key={d.id} className={days < 0 ? 'past' : ''}>
-                        <span className="vn-dl-name">
-                          {d.kind === 'other' && d.label ? d.label : DEADLINE_LABELS[d.kind]}
-                          {d.kind !== 'other' && d.label && <span className="vn-due-label">{d.label}</span>}
-                          {d.estimated && <span className="vn-guess">予想</span>}
-                        </span>
-                        <span className="vn-dl-when">{at ? `${localWhen(at, true)} まで` : originalWhen(d)}</span>
-                        <span className="vn-dl-orig">元の表記 {originalWhen(d)}</span>
-                        <span className={'vn-dl-left' + (days >= 0 ? ' ' + urgency(days) : '')}>{remaining(days)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              <DeadlineTable deadlines={e.deadlines} now={now} year={e.year} />
               {e.note && <p className="vn-note">{e.note}</p>}
             </li>
           ))}

@@ -1,4 +1,5 @@
 import { daysUntil, DEADLINE_LABELS, venueTitle, type UpcomingDeadline, type Venue } from '../../shared/venues';
+import { lastHeld } from './deadline-cycles';
 import { editionDates, localWhen, nextHeld, remaining, urgency } from './format';
 
 interface Props {
@@ -11,9 +12,10 @@ interface Props {
   onSelect: () => void;
 }
 
-/** 一覧の 1 行。次の締切と次の開催を、名前の下に並べる */
+/** 一覧の 1 行。次の締切、次の開催、直近の開催を、名前の下に並べる */
 export function VenueRow({ venue: v, next, papers, now, today, selected, onSelect }: Props) {
   const held = nextHeld(v, today);
+  const last = lastHeld(v, today);
   const days = next ? daysUntil(next.at, now) : 0;
   const label = next ? (next.deadline.kind === 'other' && next.deadline.label ? next.deadline.label : DEADLINE_LABELS[next.deadline.kind]) : '締切';
   return (
@@ -51,6 +53,15 @@ export function VenueRow({ venue: v, next, papers, now, today, selected, onSelec
               {held.estimated && <span className="vn-guess">予想</span>}
             </>
           ) : <span className="vn-fact-v">{v.kind === 'journal' ? '随時' : '次の開催日は未登録'}</span>}
+        </span>
+        <span className={'vn-fact' + (last ? '' : ' none')}>
+          <span className="vn-fact-k">直近の開催</span>
+          {last ? (
+            <>
+              <span className="vn-fact-v">{last.year}{last.label ? ` ${last.label}` : ''}</span>
+              <span className="vn-fact-place">{[editionDates(last).replace(/^\d{4}\//, ''), last.place].filter(Boolean).join(' ')}</span>
+            </>
+          ) : <span className="vn-fact-v">未登録</span>}
         </span>
       </span>
     </button>
