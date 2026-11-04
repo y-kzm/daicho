@@ -31,6 +31,9 @@ export function Sidebar({ route }: { route: Route }) {
   const [adding, setAdding] = useState<'project' | 'tag' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [allTags, setAllTags] = useState(false);
+  // 追加したプロジェクトとタグを見せるために、その区分を開く
+  const [revealProjects, setRevealProjects] = useState(0);
+  const [revealTags, setRevealTags] = useState(0);
   const now = useMemo(() => new Date(), [data]);
   const filters = useMemo(() => sortByOrder(data.savedFilters), [data.savedFilters]);
   const projects = useMemo(() => sortByOrder(data.projects), [data.projects]);
@@ -65,7 +68,7 @@ export function Sidebar({ route }: { route: Route }) {
       onClick={() => enter(p.id)} onRename={(n) => a.renameProject(p.id, n)} menu={projectMenu(p, i)} />
   );
   const newProject = adding === 'project' && (
-    <InlineName initial="" placeholder="新しいプロジェクト名" onSubmit={(v) => { setAdding(null); a.addProject(v); }} onCancel={() => setAdding(null)} />
+    <InlineName initial="" placeholder="新しいプロジェクト名" onSubmit={(v) => { setAdding(null); setRevealProjects((n) => n + 1); a.addProject(v); }} onCancel={() => setAdding(null)} />
   );
 
   return (
@@ -142,7 +145,7 @@ export function Sidebar({ route }: { route: Route }) {
       )}
 
       {!inProject && (
-        <SideSection id="projects" title="プロジェクト" count={active.length} defaultOpen={false} forceOpen={adding === 'project'}
+        <SideSection id="projects" title="プロジェクト" count={active.length} defaultOpen={false} forceOpen={adding === 'project'} reveal={revealProjects}
           action={<button type="button" className="side-add" title="プロジェクトを追加" onClick={() => setAdding('project')}>＋</button>}>
           {newProject}
           {!projects.length && adding !== 'project' && <div className="side-note">プロジェクト未登録</div>}
@@ -156,11 +159,11 @@ export function Sidebar({ route }: { route: Route }) {
         </SideSection>
       )}
 
-      <SideSection id="tags" title="タグ" count={tags.length} defaultOpen
+      <SideSection id="tags" title="タグ" count={tags.length} defaultOpen reveal={revealTags}
         forceOpen={adding === 'tag' || (route.name === 'library' && source.kind === 'tag')}
         action={!inProject && <button type="button" className="side-add" title="タグを追加" onClick={() => setAdding('tag')}>＋</button>}>
       {adding === 'tag' && (
-        <InlineName initial="" placeholder="新しいタグ名" onSubmit={(v) => { setAdding(null); a.addTag(v); }} onCancel={() => setAdding(null)} />
+        <InlineName initial="" placeholder="新しいタグ名" onSubmit={(v) => { setAdding(null); setRevealTags((n) => n + 1); setAllTags(true); a.addTag(v); }} onCancel={() => setAdding(null)} />
       )}
       {!tags.length && adding !== 'tag' && (
         <div className="side-note">{inProject ? 'このプロジェクトの論文にはタグがありません' : 'タグ未登録'}</div>
