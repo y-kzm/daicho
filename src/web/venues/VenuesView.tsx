@@ -62,10 +62,12 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
   const close = () => setDialog({ kind: 'none' });
   const addManually = (initial?: Partial<VenueInput>) => setDialog({ kind: 'venue', venue: null, initial: { ...initial, kind } });
 
+  // 台帳の論文の件数は、会議・論文誌か台帳が変わったときだけ数え直す (選択やダイアログの開閉では数えない)
+  const paperCounts = useMemo(() => new Map(venues.map((v) => [v.id, entriesOf(v, library.entries).length])), [venues, library.entries]);
   const today = localIso(now);
   const row = (v: Venue) => {
     const props = {
-      venue: v, next: upcoming.find((u) => u.venue.id === v.id), papers: entriesOf(v, library.entries).length,
+      venue: v, next: upcoming.find((u) => u.venue.id === v.id), papers: paperCounts.get(v.id) ?? 0,
       now, selected: v.id === selectedId, onSelect: () => setSelectedId(v.id === selectedId ? null : v.id),
     };
     return <li key={v.id}>{kind === 'journal' ? <JournalRow {...props} /> : <VenueRow {...props} today={today} />}</li>;

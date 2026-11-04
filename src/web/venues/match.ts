@@ -44,10 +44,16 @@ export function textOf(s: string): VenueText {
     low: ` ${norm(s)} `.replace(/ acm on /g, ' acm '), core: core(stem(s)) };
 }
 /** 会議・論文誌として数える論文か (RFC などの文書と、プレプリントは数えない) */
+// 論文ごとの照合用の文字列は、会議・論文誌の数だけ作り直さずに使い回す。
+// 論文は更新のたびに新しいオブジェクトになるので、古い値が残ることはない
+const textCache = new WeakMap<object, VenueText | null>();
 export function venueTextOf(e: Pick<Entry, 'conference' | 'journal' | 'kind'>): VenueText | null {
-  if ((e.kind ?? 'paper') !== 'paper') return null;
+  const hit = textCache.get(e);
+  if (hit !== undefined) return hit;
   const s = `${e.conference} ${e.journal}`.trim();
-  return s && !NOT_VENUE.test(s) ? textOf(s) : null;
+  const t = (e.kind ?? 'paper') === 'paper' && s && !NOT_VENUE.test(s) ? textOf(s) : null;
+  textCache.set(e, t);
+  return t;
 }
 
 export const isVenueName = (s: string): boolean => !NOT_VENUE.test(s);

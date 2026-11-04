@@ -1,7 +1,6 @@
 /* 会議・論文誌の区画 */
 .venues { display: flex; align-items: flex-start; }
 .vn-main { flex: 1; min-width: 0; }
-.vn-lead { flex: 1 1 260px; font-size: 13px; color: var(--ink-2); }
 .vn-h { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; font-size: 14px; font-weight: 700; }
 .vn-h:first-child, section:first-of-type > .vn-h { margin-top: 4px; }
 .vn-h-n { font-size: 12.5px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -73,20 +72,7 @@
 .vn-editions > li:first-child { border-top: none; padding-top: 0; }
 .vn-ed-head { display: flex; align-items: center; gap: 6px; }
 .vn-ed-year { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.vn-ed-meta { margin: 2px 0; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .vn-ed-nosite { font-size: 12.5px; color: var(--ink-3); }
-.vn-ed-deadlines { list-style: none; margin: 8px 0 0; padding: 0; }
-.vn-ed-deadlines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 0; font-size: 12.5px; }
-.vn-ed-deadlines li.past { color: var(--ink-3); }
-.vn-dl-name { font-weight: 600; }
-.vn-ed-deadlines li.past .vn-dl-name { font-weight: 400; }
-.vn-dl-when { grid-column: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-.vn-dl-orig { grid-column: 1; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.vn-ed-deadlines li.past .vn-dl-when { color: var(--ink-3); }
-.vn-dl-left { grid-row: 1 / span 3; grid-column: 2; align-self: center; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vn-dl-left.near { color: var(--r-skim); }
-.vn-dl-left.soon { color: var(--danger); }
-.vn-ed-deadlines li.past .vn-dl-left { font-weight: 400; color: var(--ink-3); }
 .vn-ed-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 .vn-src { margin-top: 14px; font-size: 11.5px; color: var(--ink-3); }
 
@@ -251,12 +237,7 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 .vn-dt th, .vn-dt td { padding: 5px 8px 5px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line-soft); }
 .vn-dt thead th { font-weight: 400; color: var(--ink-3); font-size: 11.5px; }
 .vn-dt tbody th { font-weight: 600; color: var(--ink-2); }
-.vn-dt td.past, .vn-dt-past td, .vn-dt-past th { color: var(--ink-3); }
-.vn-dt-past { opacity: .75; }
-.vn-dt-next td, .vn-dt-next th { color: var(--ink); font-weight: 600; }
-.vn-dt-next td.past { color: var(--ink-3); font-weight: 400; }
-.vn-dt-next { box-shadow: inset 2px 0 0 var(--accent); }
-.vn-dt-next th:first-child, .vn-dt-next td:first-child { padding-left: 8px; }
+.vn-dt td.past { color: var(--ink-3); }
 .vn-dt-empty { color: var(--faint); }
 .vn-dt-left { text-align: right !important; padding-right: 0 !important; }
 .vn-dt-left.near { color: var(--r-skim) !important; }
@@ -273,7 +254,6 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 
 /* ---------- プログラムと号の目次 ---------- */
 #programDialog { width: min(860px, 94vw); }
-.vn-pg-btn { margin-top: 8px; }
 .vn-pg-fetch { display: flex; flex-direction: column; gap: 14px; }
 .vn-pg-fetch h3 { margin: 0; font-size: 13px; font-weight: 600; }
 .vn-pg-fetch .vn-dialog-note { margin: 2px 0 6px; }

@@ -6,10 +6,6 @@ export function str(v: unknown): string {
   return String(v ?? '').trim();
 }
 
-export function strList(v: unknown): string[] {
-  return (Array.isArray(v) ? v : []).map(str).filter(Boolean);
-}
-
 /** 正の整数 (数値または数字文字列) の配列。配列でない、または 1 つでも不正な要素があれば 400 */
 export function idList(v: unknown): number[] {
   if (!Array.isArray(v)) throw new AppError('リクエスト本文が不正です。');

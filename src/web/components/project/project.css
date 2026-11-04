@@ -76,7 +76,6 @@
 .pv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pv-missing { padding: 80px 20px; text-align: center; color: var(--ink-2); }
 .pv-missing .pv-btn { margin-top: 8px; }
-.pv-empty { color: var(--ink-2); text-align: center; padding: 50px 0; font-size: 13px; }
 @media (max-width: 1400px) {
   .pv { grid-template-columns: minmax(0, 1fr) 328px; }
 }

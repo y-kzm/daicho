@@ -19,7 +19,7 @@ export function BatchSection() {
 }
 
 function OaBatch() {
-  const { data, applyData } = useAppData();
+  const { data, reload } = useAppData();
   const toast = useToast();
   const [progress, setProgress] = useState('');
   const unchecked = data.entries.filter((e) => e.kind === 'paper' && e.doi && !e.oa.checkedAt).length;
@@ -29,8 +29,7 @@ function OaBatch() {
     try {
       for (;;) {
         setProgress(`判定中… ${done} 件`);
-        const r = await api.checkOaBatch();
-        applyData(r);
+        const r = await api.checkOaStep();
         done += r.checked;
         // 1 件も判定できなかった回が出たら止める (同じものを問い合わせ続けないように)
         if (r.remaining <= 0 || r.checked === 0) break;
@@ -39,6 +38,8 @@ function OaBatch() {
     } catch (err) {
       toast(`${done} 件判定したところで止まりました: ${(err as Error).message}`, true);
     } finally {
+      // 途中で止まっても、判定済みの分を画面に出す
+      await reload().catch(() => undefined);
       setProgress('');
     }
   };

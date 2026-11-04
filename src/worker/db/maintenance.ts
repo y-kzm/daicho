@@ -73,6 +73,8 @@ export async function backfillVenueRatings(db: D1Database, dryRun: boolean): Pro
     }
   }
   let filledIf = 0; let filledCore = 0;
+  // 更新は 1 件ずつ待たずに、まとめて送る (件数が多いと、1 回の要求で使える問い合わせの数を超えるため)
+  const updates: D1PreparedStatement[] = [];
   const tag = dryRun ? '[補完予定] ' : '[補完] ';
   for (const e of entries) {
     const fields: { impact_factor?: string; core?: string } = {};
@@ -80,8 +82,12 @@ export async function backfillVenueRatings(db: D1Database, dryRun: boolean): Pro
     if (j && !e.impactFactor.trim() && journalIf[j]) { filledIf++; fields.impact_factor = journalIf[j]; log.push(`${tag}${e.title} : IF ← "${journalIf[j]}" (${e.journal})`); }
     const c = norm(e.conference);
     if (c && !e.core.trim() && confCore[c]) { filledCore++; fields.core = confCore[c]; log.push(`${tag}${e.title} : CORE ← "${confCore[c]}" (${e.conference})`); }
-    if (!dryRun && Object.keys(fields).length) await updateEntryFields(db, e.id, fields);
+    if (!dryRun && (fields.impact_factor !== undefined || fields.core !== undefined)) {
+      updates.push(db.prepare('UPDATE entries SET impact_factor = COALESCE(?, impact_factor), core = COALESCE(?, core) WHERE id = ?')
+        .bind(fields.impact_factor ?? null, fields.core ?? null, e.id));
+    }
   }
+  for (let i = 0; i < updates.length; i += 100) await db.batch(updates.slice(i, i + 100));
   log.push(`---- 完了: IF 補完${dryRun ? '予定' : ''} ${filledIf} 件 / CORE 補完${dryRun ? '予定' : ''} ${filledCore} 件 ----`);
   return { dryRun, log, filledIf, filledCore };
 }

@@ -128,14 +128,18 @@ export function rowToFilter(r: FilterRow): SavedFilter {
   return { id: r.id, name: r.name, sortOrder: r.sort_order, query };
 }
 
-export async function loadEntries(db: D1Database): Promise<Entry[]> {
+/** ids を渡すと、その文献だけを読む (1 件の更新のたびに台帳全体を読まないように) */
+export async function loadEntries(db: D1Database, ids?: readonly number[]): Promise<Entry[]> {
+  // 絞り込みは json_each に id の配列を 1 つ渡す (件数が多くても、バインドする値は 1 つで済む)
+  const only = (col: string) => (ids ? ` WHERE ${col} IN (SELECT value FROM json_each(?))` : '');
+  const bind = (s: D1PreparedStatement) => (ids ? s.bind(JSON.stringify(ids)) : s);
   const [rows, tagLinks, citeLinks, files] = await db.batch([
-    db.prepare('SELECT * FROM entries ORDER BY id'),
-    db.prepare(
-      'SELECT et.entry_id, t.name FROM entry_tags et JOIN tags t ON t.id = et.tag_id ORDER BY et.entry_id, et.position',
-    ),
-    db.prepare('SELECT entry_id, project_id, state, position, memo FROM cites'),
-    db.prepare(ATTACHMENTS_SQL),
+    bind(db.prepare(`SELECT * FROM entries${only('id')} ORDER BY id`)),
+    bind(db.prepare(
+      `SELECT et.entry_id, t.name FROM entry_tags et JOIN tags t ON t.id = et.tag_id${only('et.entry_id')} ORDER BY et.entry_id, et.position`,
+    )),
+    bind(db.prepare(`SELECT entry_id, project_id, state, position, memo FROM cites${only('entry_id')}`)),
+    bind(db.prepare(ATTACHMENTS_SQL.replace(' ORDER BY', `${only('entry_id')} ORDER BY`))),
   ]);
   const filesByEntry = new Map<number, Attachment[]>();
   for (const f of files!.results as unknown as AttachmentRow[]) {

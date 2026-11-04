@@ -49,7 +49,10 @@ entries.post('/oa/check', async (c) => {
     return oa ? [oaStatement(c.env.DB, i.id, oa)] : [];
   });
   if (done.length) await c.env.DB.batch(done);
-  return c.json({ checked: done.length, failed: items.length - done.length, remaining: total - done.length, ...(await getAppData(c.env.DB)) });
+  const counts = { checked: done.length, failed: items.length - done.length, remaining: total - done.length };
+  // 繰り返し呼ぶ場合は ?data=0 で件数だけを返す (毎回、台帳全体を返さないように)
+  if (c.req.query('data') === '0') return c.json(counts);
+  return c.json({ ...counts, ...(await getAppData(c.env.DB)) });
 });
 
 entries.post('/merge', async (c) => {

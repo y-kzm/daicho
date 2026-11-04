@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { navigate, scopeOf, useRoute, withScope, type Route } from '../lib/router';
 import { useAppData } from '../state/AppDataContext';
 import { DialogProvider, useDialogs } from '../state/DialogContext';
@@ -11,7 +11,9 @@ import { Shell } from './Shell';
 import { SettingsView } from './settings/SettingsView';
 import { StatsView } from './StatsView';
 import { VenuesProvider } from '../venues/VenuesContext';
-import { VenuesView } from '../venues/VenuesView';
+
+// 国際会議と論文誌の画面は、開いたときに読み込む (最初に読む JS を小さくするため)
+const VenuesView = lazy(() => import('../venues/VenuesView').then((m) => ({ default: m.VenuesView })));
 
 export type { DialogState } from '../state/DialogContext';
 
@@ -47,7 +49,13 @@ function RouteBody({ route }: { route: Route }) {
   if (route.name === 'stats') return <StatsView />;
   if (route.name === 'settings') return <SettingsView />;
   // key: 国際会議と論文誌を行き来したときに、選択と表示の状態を作り直す
-  if (route.name === 'venues') return <VenuesView key={route.kind} kind={route.kind} />;
+  if (route.name === 'venues') {
+    return (
+      <Suspense fallback={<div className="df-note"><span className="spin" />読み込んでいます…</div>}>
+        <VenuesView key={route.kind} kind={route.kind} />
+      </Suspense>
+    );
+  }
   if (route.name === 'project') {
     // key: 別プロジェクトへ移ったときに選択・メモ入力状態を作り直す
     return (

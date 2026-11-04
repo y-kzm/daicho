@@ -103,8 +103,9 @@ describe('Open Access routes', () => {
     const a = await seedEntry(env.DB, { title: 'A', doi: '10.1234/a' });
     const b = await seedEntry(env.DB, { title: 'B', doi: '10.1234/b' });
     mockFetch([one('10.1234/a', 'gold'), { match: 'works/doi:10.1234%2Fb?', status: 429, body: '' }]);
-    const r = await call<{ checked: number; failed: number; remaining: number }>('POST', '/api/entries/oa/check');
-    expect(r.json).toMatchObject({ checked: 1, failed: 1, remaining: 1 });
+    const r = await call<{ checked: number; failed: number; remaining: number; entries?: unknown }>('POST', '/api/entries/oa/check?data=0');
+    // ?data=0 では件数だけを返す
+    expect(r.json).toEqual({ checked: 1, failed: 1, remaining: 1 });
     expect((await entryOf(a))!.oa.status).toBe('gold');
     expect((await entryOf(b))!.oa.checkedAt).toBe('');
   });

@@ -3,10 +3,8 @@
 // ============================================================
 
 // ---- 外部 API への連絡先 (推奨) ----
-// Crossref / OpenAlex の "polite pool" 対応。メールアドレスを設定すると
-// リクエストに mailto= が付与され、優先的なレート枠と障害時の連絡が可能になる。
+// Crossref / OpenAlex の "polite pool" に使うメールアドレスは、環境変数 CONTACT_MAILTO で設定する。
 // 空のままでも動作する (匿名プールになるだけ)。
-export const CONTACT_MAILTO_DEFAULT = '';
 
 // ---- 要約生成に使うモデル ----
 export const GEMINI_MODEL = 'gemini-flash-latest'; // 動かない場合は 'gemini-2.5-flash' 等に変更

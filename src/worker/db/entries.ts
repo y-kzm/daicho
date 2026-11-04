@@ -86,8 +86,8 @@ export async function getEntry(db: D1Database, id: number): Promise<Entry | null
 
 /** id 昇順で返す。存在しない id は無視する。 */
 export async function getEntriesByIds(db: D1Database, ids: number[]): Promise<Entry[]> {
-  const set = new Set(ids);
-  return (await loadEntries(db)).filter((e) => set.has(e.id));
+  if (!ids.length) return [];
+  return loadEntries(db, [...new Set(ids)]);
 }
 
 export async function setReadState(db: D1Database, id: number, value: string): Promise<void> {

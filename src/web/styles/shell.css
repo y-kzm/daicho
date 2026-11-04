@@ -13,7 +13,7 @@ aside#sidebar {
   font-size: 14px; font-weight: 700; padding: 2px 8px 14px;
 }
 .side-brand img { display: block; flex-shrink: 0; border-radius: 6px; }
-aside#sidebar h3, .side-acc summary, .side-sub {
+aside#sidebar h3 {
   font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin: 20px 0 6px; padding: 0 8px;
 }
 .side-h { display: flex; justify-content: space-between; align-items: center; }
@@ -59,19 +59,14 @@ aside#sidebar h3, .side-acc summary, .side-sub {
 }
 .side-note { font-size: 11.5px; line-height: 1.6; color: var(--ink-3); padding: 4px 8px 0; }
 .side-archived { margin-top: 2px; }
-.side-archived summary, .side-acc summary { cursor: pointer; list-style: none; user-select: none; }
+.side-archived summary { cursor: pointer; list-style: none; user-select: none; }
 .side-archived summary { font-size: 12.5px; color: var(--ink-3); padding: 4px 12px; }
-.side-archived summary::-webkit-details-marker, .side-acc summary::-webkit-details-marker { display: none; }
-.side-archived summary::before, .side-acc summary::before { content: '›'; display: inline-block; width: 12px; color: var(--ink-3); }
-.side-archived[open] summary::before, .side-acc[open] summary::before { transform: rotate(90deg); }
-.side-archived summary:hover, .side-acc summary:hover { color: var(--ink); }
+.side-archived summary::-webkit-details-marker { display: none; }
+.side-archived summary::before { content: '›'; display: inline-block; width: 12px; color: var(--ink-3); }
+.side-archived[open] summary::before { transform: rotate(90deg); }
+.side-archived summary:hover { color: var(--ink); }
 
 .side-foot { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
-.side-acc summary { margin: 8px 0 4px; }
-.side-sub { margin-top: 12px; }
-.side-links a { display: block; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 3px 12px; border-radius: 4px; }
-.side-link-note { display: block; font-size: 11.5px; color: var(--ink-3); }
-.side-links a:hover { color: var(--ink); background: rgba(22, 29, 46, .05); }
 
 /* ---------- サイドバー先頭の切り替え ---------- */
 .popover.scope-switch { display: block; margin-bottom: 6px; }
@@ -147,11 +142,6 @@ header.topbar .count { color: var(--ink-3); font-size: 13px; font-variant-numeri
 
 /* 切り替えの矢印は文字ではなく線で描く */
 .scope-caret { font-size: 0; width: 8px; height: 8px; margin-right: 4px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: translateY(-2px) rotate(45deg); }
-.side-link-btn {
-  display: block; width: 100%; border: none; background: none; text-align: left; cursor: pointer;
-  font-size: 12.5px; color: var(--ink-2); padding: 3px 12px; border-radius: 4px;
-}
-.side-link-btn:hover { color: var(--ink); background: rgba(22, 29, 46, .05); }
 
 /* 台帳の切り替え (文献 / 会議・論文誌) */
 .side-ledger { display: flex; margin: 0 0 10px; }

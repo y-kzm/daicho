@@ -10,8 +10,6 @@ export const BUILTIN_LABELS: Record<Builtin, string> = {
 export const RECENT_DAYS = 30;
 
 /** 読了状態の色 (旧 lib/filters.ts から移動) */
-export const READ_COLORS: Record<string, string> = { 未読: 'var(--r-unread)', 斜め読み: 'var(--r-skim)', 精読済: 'var(--r-done)' };
-
 export const DEFAULT_QUERY: FilterQuery = { sort: 'added', sortDir: 'desc', groupBy: 'none' };
 
 /** 組み込みコレクション専用の条件。保存フィルタ (サーバー) には送らない */

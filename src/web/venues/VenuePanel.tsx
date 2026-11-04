@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { VENUE_KIND_LABELS, venueTitle, type Venue, type VenueEdition } from '../../shared/venues';
 import { useAppData } from '../state/AppDataContext';
 import { useDialogs } from '../state/DialogContext';
@@ -42,7 +42,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
   const [showEntries, setShowEntries] = useState(false);
-  const papers = entriesOf(venue, library.entries);
+  const papers = useMemo(() => entriesOf(venue, library.entries), [venue, library.entries]);
   const journal = venue.kind === 'journal';
   const w = WORDS[venue.kind];
   const tabs = TABS[venue.kind];
