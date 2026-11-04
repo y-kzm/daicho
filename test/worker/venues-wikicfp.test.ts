@@ -204,6 +204,14 @@ describe('routes', () => {
     expect(n.json.summary).toMatchObject({ created: true });
     const again = await call<Data>('POST', '/api/venues/import', { ...ev, into: 'new' });
     expect(again.json.venues.filter((v) => v.source === 'wikicfp').map((v) => v.sourceKey).sort()).toEqual(['wikicfp/foo', 'wikicfp/foo#2']);
+    // 選んだ先が同じ WikiCFP の会議でも、名前は変えない
+    const other = n.json.venues.find((v) => v.source === 'wikicfp')!;
+    await call('PUT', `/api/venues/${other.id}`, { ...other, name: 'Kept Name' });
+    await call('POST', '/api/venues/import', { ...ev, into: other.id });
+    expect((await call<Data>('GET', '/api/venues')).json.venues.find((v) => v.id === other.id)!.name).toBe('Kept Name');
+    // 種類の違う取り込み先は選べない
+    const jr = (await call<Data & { id?: number }>('POST', '/api/venues', { kind: 'journal', acronym: '', name: 'A Journal' })).json.id!;
+    expect((await call('POST', '/api/venues/import', { ...ev, into: jr })).status).toBe(404);
     for (const bad of [0, -1, 'x', 999]) expect((await call('POST', '/api/venues/import', { ...ev, into: bad })).status, String(bad)).toBeGreaterThanOrEqual(400);
   });
 

@@ -286,7 +286,8 @@ export async function importVenue(db: D1Database, data: VenueImport, now: string
   const venueId = found ? found.id : await insertVenue(db, venue, now);
   const summary: ImportSummary = { venueId, created: !found, added: 0, updated: 0, kept: 0 };
   // 別の取得元の会議に取り込む場合 (WikiCFP の開催を ccfddl の会議に足すなど) は、名前と略称を変えない
-  const sameSource = found
+  // 利用者が取り込み先を選んだ場合も、名前は変えない (同じ WikiCFP でも別の系列の会議かもしれないため)
+  const sameSource = found && typeof data.into !== 'number'
     ? (await db.prepare('SELECT source FROM venues WHERE id = ?').bind(venueId).first<{ source: string }>())?.source === data.venue.source
     : false;
   if (found && sameSource) {
