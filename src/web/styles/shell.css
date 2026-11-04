@@ -170,3 +170,32 @@ header.topbar .count { color: var(--ink-3); font-size: 13px; font-variant-numeri
 .side-due-body { min-width: 0; display: flex; flex-direction: column; }
 .side-due-title { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-due-kind { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* たためる区分 */
+.side-sec-toggle {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: none; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+}
+.side-sec-toggle:hover { color: var(--ink); }
+.side-sec-toggle:disabled { cursor: default; color: inherit; }
+.side-sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.side-sec-chev { flex-shrink: 0; transition: transform .15s; }
+.side-sec-chev.open { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .side-sec-chev { transition: none; } }
+/* たたんだ区分が続くときに、間が空きすぎないようにする */
+aside#sidebar .side-sec h3 { margin: 14px 0 4px; }
+.side-sec-n { margin-left: 4px; font-weight: 400; }
+.side-more-tags {
+  display: block; margin: 2px 0 0; padding: 4px 12px; border: none; background: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--ink-3);
+}
+.side-more-tags:hover { color: var(--ink); }
+/* 統計と設定を 1 行に並べる */
+.side-foot { display: flex; gap: 2px; }
+.side-foot-item {
+  flex: 0 0 auto; padding: 7px 12px; border: none; border-radius: var(--radius); background: none; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--ink-2); text-align: left;
+}
+.side-foot-item:hover { background: var(--line-soft); color: var(--ink); }
+.side-foot-item.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.side-foot-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

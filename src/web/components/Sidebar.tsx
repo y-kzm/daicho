@@ -13,12 +13,15 @@ import { InlineName } from './sidebar/InlineName';
 import { ScopeSwitcher } from './sidebar/ScopeSwitcher';
 import { SideItem, type MenuAction } from './sidebar/SideItem';
 import { SidebarFooter } from './sidebar/SidebarFooter';
+import { SideSection } from './sidebar/SideSection';
 import { VenuesSide } from './sidebar/VenuesSide';
 import { useSidebarActions } from './sidebar/useSidebarActions';
 
 /** プロジェクトの中では「未分類」が成り立たず、「ライブラリ」は「一覧」として別に出す */
 const SCOPED_BUILTINS: Builtin[] = BUILTINS.filter((b) => b !== 'all' && b !== 'unfiled');
 const ALL: LibrarySource = { kind: 'builtin', id: 'all' };
+/** タグは、並び順の先頭からこの数だけ出し、残りは「すべて表示」で出す */
+const TAGS_SHOWN = 8;
 
 export function Sidebar({ route }: { route: Route }) {
   const { data } = useAppData();
@@ -27,6 +30,7 @@ export function Sidebar({ route }: { route: Route }) {
   const a = useSidebarActions();
   const [adding, setAdding] = useState<'project' | 'tag' | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [allTags, setAllTags] = useState(false);
   const now = useMemo(() => new Date(), [data]);
   const filters = useMemo(() => sortByOrder(data.savedFilters), [data.savedFilters]);
   const projects = useMemo(() => sortByOrder(data.projects), [data.projects]);
@@ -118,26 +122,28 @@ export function Sidebar({ route }: { route: Route }) {
           on={isOn({ kind: 'builtin', id: b })} onClick={() => go({ kind: 'builtin', id: b })} />
       ))}
 
-      <h3>種類</h3>
-      {KIND_GROUPS.map((g) => (
-        <SideItem key={g.id} label={g.label} count={count({ kinds: [...g.kinds] })}
-          on={isOn({ kind: 'kinds', id: g.id })} onClick={() => go({ kind: 'kinds', id: g.id })} />
-      ))}
+      <SideSection id="kinds" title="種類" defaultOpen={false} forceOpen={route.name === 'library' && source.kind === 'kinds'}>
+        {KIND_GROUPS.map((g) => (
+          <SideItem key={g.id} label={g.label} count={count({ kinds: [...g.kinds] })}
+            on={isOn({ kind: 'kinds', id: g.id })} onClick={() => go({ kind: 'kinds', id: g.id })} />
+        ))}
+      </SideSection>
 
-      <h3>保存フィルタ</h3>
-      {!filters.length && <div className="side-note">絞り込んだあとに「フィルタを保存」を押すと、ここに追加されます</div>}
-      {filters.map((f, i) => (
-        <SideItem key={f.id} label={f.name} count={count(f.query)} on={isOn({ kind: 'saved', id: f.id })}
-          onClick={() => go({ kind: 'saved', id: f.id })} onRename={(n) => a.renameFilter(f.id, n)}
-          menu={[...upDown(i, filters.length, (d) => a.moveFilter(f.id, d)), { label: '削除', danger: true, onSelect: () => a.deleteFilter(f) }]} />
-      ))}
+      {/* 保存フィルタは、保存したものがあるときだけ出す (保存は、絞り込みの画面の「フィルタを保存」から) */}
+      {filters.length > 0 && (
+        <>
+          <h3>保存フィルタ</h3>
+          {filters.map((f, i) => (
+            <SideItem key={f.id} label={f.name} count={count(f.query)} on={isOn({ kind: 'saved', id: f.id })}
+              onClick={() => go({ kind: 'saved', id: f.id })} onRename={(n) => a.renameFilter(f.id, n)}
+              menu={[...upDown(i, filters.length, (d) => a.moveFilter(f.id, d)), { label: '削除', danger: true, onSelect: () => a.deleteFilter(f) }]} />
+          ))}
+        </>
+      )}
 
       {!inProject && (
-        <>
-          <h3 className="side-h">
-            プロジェクト
-            <button type="button" className="side-add" title="プロジェクトを追加" onClick={() => setAdding('project')}>＋</button>
-          </h3>
+        <SideSection id="projects" title="プロジェクト" count={active.length} defaultOpen={false} forceOpen={adding === 'project'}
+          action={<button type="button" className="side-add" title="プロジェクトを追加" onClick={() => setAdding('project')}>＋</button>}>
           {newProject}
           {!projects.length && adding !== 'project' && <div className="side-note">プロジェクト未登録</div>}
           {active.map(projectItem)}
@@ -147,20 +153,20 @@ export function Sidebar({ route }: { route: Route }) {
               {archived.map(projectItem)}
             </details>
           )}
-        </>
+        </SideSection>
       )}
 
-      <h3 className="side-h">
-        タグ
-        {!inProject && <button type="button" className="side-add" title="タグを追加" onClick={() => setAdding('tag')}>＋</button>}
-      </h3>
+      <SideSection id="tags" title="タグ" count={tags.length} defaultOpen
+        forceOpen={adding === 'tag' || (route.name === 'library' && source.kind === 'tag')}
+        action={!inProject && <button type="button" className="side-add" title="タグを追加" onClick={() => setAdding('tag')}>＋</button>}>
       {adding === 'tag' && (
         <InlineName initial="" placeholder="新しいタグ名" onSubmit={(v) => { setAdding(null); a.addTag(v); }} onCancel={() => setAdding(null)} />
       )}
       {!tags.length && adding !== 'tag' && (
         <div className="side-note">{inProject ? 'このプロジェクトの論文にはタグがありません' : 'タグ未登録'}</div>
       )}
-      {tags.map((t) => {
+      {/* 先頭の数件だけ出す。選んでいるタグは、後ろにあっても出す */}
+      {tags.filter((t, i) => allTags || i < TAGS_SHOWN || isOn({ kind: 'tag', name: t })).map((t) => {
         const i = data.tags.indexOf(t);
         return (
           <SideItem key={t} label={t} count={tagCount.get(t) ?? 0} on={isOn({ kind: 'tag', name: t })}
@@ -169,9 +175,15 @@ export function Sidebar({ route }: { route: Route }) {
             menu={inProject ? [] : [...upDown(i, data.tags.length, (d) => a.moveTag(t, d)), { label: '削除', danger: true, onSelect: () => a.deleteTag(t) }]} />
         );
       })}
+      {tags.length > TAGS_SHOWN && (
+        <button type="button" className="side-more-tags" aria-expanded={allTags} onClick={() => setAllTags((v) => !v)}>
+          {allTags ? '少なく表示' : `すべて表示 (${tags.length})`}
+        </button>
+      )}
       {inProject && tags.length > 0 && (
         <div className="side-note">このプロジェクトで使っているタグだけを表示しています。タグの追加や並べ替えは「すべての文献」で行います。</div>
       )}
+      </SideSection>
 
       <SidebarFooter route={route} showStats={!inProject} />
       </>
