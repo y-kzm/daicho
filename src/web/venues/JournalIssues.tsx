@@ -1,4 +1,6 @@
-import { monthsSinceLatest, STALLED_MONTHS, type Venue } from '../../shared/venues';
+import { useState } from 'react';
+import { monthsSinceLatest, STALLED_MONTHS, type JournalIssue, type Venue } from '../../shared/venues';
+import { IssueDialog } from './IssueDialog';
 import { useIssueRefresh } from './useIssues';
 
 const SHOWN = 6;
@@ -9,6 +11,7 @@ export const issueName = (v: string, n: string): string => `Vol. ${v}${n ? ` No.
 /** 論文誌の詳細パネルの「最近の号」 */
 export function JournalIssues({ venue, now }: { venue: Venue; now: Date }) {
   const { refresh, busyId } = useIssueRefresh();
+  const [open, setOpen] = useState<JournalIssue | null>(null);
   const months = monthsSinceLatest(venue.issues, now);
   const stalled = months !== null && months > STALLED_MONTHS;
   return (
@@ -32,7 +35,9 @@ export function JournalIssues({ venue, now }: { venue: Venue; now: Date }) {
             <tbody>
               {venue.issues.slice(0, SHOWN).map((i) => (
                 <tr key={`${i.volume}-${i.issue}`}>
-                  <td>{issueName(i.volume, i.issue)}</td>
+                  <td>
+                    <button type="button" className="linkbtn" title="この号の論文を見る" onClick={() => setOpen(i)}>{issueName(i.volume, i.issue)}</button>
+                  </td>
                   <td>{issueYm(i.date)}</td>
                   <td>{i.articles}</td>
                 </tr>
@@ -49,6 +54,8 @@ export function JournalIssues({ venue, now }: { venue: Venue; now: Date }) {
         )}
         {venue.issuesCheckedAt && <span className="vn-src-date">確認した日 {venue.issuesCheckedAt}</span>}
       </div>
+      {venue.issues.length > 0 && <div className="vn-src-date">号を押すと、その号の論文の一覧が開きます。</div>}
+      <IssueDialog venue={venue} issue={open} onClose={() => setOpen(null)} />
     </section>
   );
 }

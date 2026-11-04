@@ -1,6 +1,6 @@
 import {
   sameSeries, VENUES_MAX, type DeadlineInput, type DeadlineKind, type EditionInput, type Venue, type VenueDeadline, type VenueEdition,
-  type JournalIssue, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
+  type EditionProgram, type JournalIssue, type ProgramPaper, type ProgramSource, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
 } from '../../shared/venues';
 import { AppError, notFound } from '../errors';
 
@@ -11,6 +11,7 @@ interface VenueRow {
 interface EditionRow {
   id: number; venue_id: number; year: number; label: string; site_url: string; place: string; date_text: string;
   start_date: string; end_date: string; estimated: number; source: string; note: string;
+  program_count?: number; program_source?: string; program_fetched_at?: string;
 }
 interface DeadlineRow {
   id: number; edition_id: number; kind: string; label: string; due_local: string; timezone: string; estimated: number; source: string;
@@ -24,6 +25,7 @@ const toDeadline = (r: DeadlineRow): VenueDeadline => ({
 const toEdition = (r: EditionRow, deadlines: VenueDeadline[]): VenueEdition => ({
   id: r.id, year: r.year, label: r.label, siteUrl: r.site_url, place: r.place, dateText: r.date_text,
   startDate: r.start_date, endDate: r.end_date, estimated: r.estimated === 1, source: r.source as VenueSource, note: r.note, deadlines,
+  programCount: r.program_count ?? 0, programSource: (r.program_source ?? '') as ProgramSource | '', programFetchedAt: r.program_fetched_at ?? '',
 });
 
 /** 保存した号の一覧を読む。壊れた値は空として読む */
@@ -35,6 +37,29 @@ function parseIssues(v: string | undefined): JournalIssue[] {
   } catch {
     return [];
   }
+}
+
+export async function getProgram(db: D1Database, editionId: number): Promise<EditionProgram> {
+  const e = await db.prepare('SELECT program_source, program_fetched_at FROM venue_editions WHERE id = ?').bind(editionId)
+    .first<{ program_source: string; program_fetched_at: string }>();
+  if (!e) throw notFound('開催');
+  const rows = (await db.prepare('SELECT title, authors, doi, url FROM edition_papers WHERE edition_id = ? ORDER BY position, id').bind(editionId)
+    .all<ProgramPaper>()).results;
+  return { source: e.program_source as ProgramSource | '', fetchedAt: e.program_fetched_at, papers: rows };
+}
+
+/** プログラムを置き換える (取得し直した場合は、前の一覧を消す) */
+export async function setProgram(db: D1Database, editionId: number, source: ProgramSource, papers: ProgramPaper[], today: string): Promise<void> {
+  const e = await db.prepare('SELECT id FROM venue_editions WHERE id = ?').bind(editionId).first();
+  if (!e) throw notFound('開催');
+  const stmts = [
+    db.prepare('DELETE FROM edition_papers WHERE edition_id = ?').bind(editionId),
+    db.prepare('UPDATE venue_editions SET program_source = ?, program_fetched_at = ? WHERE id = ?').bind(source, today, editionId),
+    ...papers.map((p, i) => db.prepare('INSERT INTO edition_papers (edition_id, position, title, authors, doi, url) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(editionId, i, p.title, p.authors, p.doi, p.url)),
+  ];
+  // D1 の batch は 1 回の文の数に上限があるので、分けて送る (最初の 2 文は必ず先頭の束に入る)
+  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
 }
 
 export async function setIssues(db: D1Database, id: number, issues: JournalIssue[], today: string): Promise<void> {
@@ -66,7 +91,7 @@ function group<T, K>(rows: T[], key: (r: T) => K): Map<K, T[]> {
 export async function loadVenues(db: D1Database): Promise<Venue[]> {
   const [v, e, d] = await db.batch([
     db.prepare('SELECT * FROM venues ORDER BY lower(CASE WHEN acronym != \'\' THEN acronym ELSE name END), id'),
-    db.prepare('SELECT * FROM venue_editions ORDER BY venue_id, year DESC, label, id'),
+    db.prepare('SELECT e.*, (SELECT COUNT(*) FROM edition_papers p WHERE p.edition_id = e.id) AS program_count FROM venue_editions e ORDER BY venue_id, year DESC, label, id'),
     db.prepare('SELECT * FROM venue_deadlines ORDER BY edition_id, position, id'),
   ]);
   const deadlines = group(d!.results as unknown as DeadlineRow[], (r) => r.edition_id);

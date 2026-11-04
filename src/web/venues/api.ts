@@ -1,5 +1,5 @@
 import type { LlmProvider } from '../../shared/types';
-import type { EditionInput, ExtractedEdition, JournalIssue, SiteSearchResult, VenueData, VenueImport, VenueInput, WikicfpHit } from '../../shared/venues';
+import type { EditionInput, EditionProgram, ExtractedEdition, JournalIssue, ProgramPaper, SiteSearchResult, VenueData, VenueImport, VenueInput, WikicfpHit } from '../../shared/venues';
 import { call } from '../api';
 
 const LONG_MS = 90000;
@@ -11,6 +11,11 @@ export const venuesApi = {
   add: (v: VenueInput) => call<VenueData & { id: number }>('POST', '/venues', v),
   update: (id: number, v: VenueInput) => call<VenueData>('PUT', `/venues/${id}`, v),
   setArchived: (id: number, archived: boolean) => call<VenueData>('PATCH', `/venues/${id}/archived`, { archived }),
+  program: (editionId: number) => call<EditionProgram>('GET', `/venues/editions/${editionId}/program`),
+  saveProgram: (editionId: number, papers: ProgramPaper[]) =>
+    call<EditionProgram & VenueData>('PUT', `/venues/editions/${editionId}/program`, { source: 'crossref', papers }, LONG_MS),
+  fetchProgram: (editionId: number, url: string, provider: LlmProvider) =>
+    call<EditionProgram & VenueData>('POST', `/venues/editions/${editionId}/program/fetch`, { url, provider }, LONG_MS),
   setIssues: (id: number, issues: JournalIssue[]) => call<VenueData>('PUT', `/venues/${id}/issues`, { issues }),
   remove: (id: number) => call<VenueData>('DELETE', `/venues/${id}`),
   addEdition: (venueId: number, e: EditionInput) => call<VenueData & { id: number }>('POST', `/venues/${venueId}/editions`, e),

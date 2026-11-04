@@ -1,6 +1,6 @@
 import {
-  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, IMPORT_SOURCES, ISSUES_MAX, isDueLocal, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
-  type DeadlineInput, type JournalIssue, type DeadlineKind, type EditionInput, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
+  DEADLINE_KINDS, DEADLINES_MAX, EDITIONS_MAX, IMPORT_SOURCES, ISSUES_MAX, isDueLocal, PROGRAM_MAX, isIsoDate, tzOffsetMinutes, VENUE_KINDS, VENUE_SOURCES,
+  type DeadlineInput, type JournalIssue, type ProgramPaper, type DeadlineKind, type EditionInput, type VenueImport, type VenueInput, type VenueKind, type VenueSource,
 } from '../../shared/venues';
 import { AppError } from '../errors';
 import { str } from '../validate';
@@ -119,6 +119,27 @@ export function parseIssues(body: unknown): JournalIssue[] {
     if (!Number.isInteger(articles) || articles < 0 || articles > 100000) throw new AppError('号の論文数が不正です。');
     return { volume: text(b.volume, 20), issue: text(b.issue, 20), date, articles };
   });
+}
+
+/** プログラムの一覧を検証する (画面が Crossref から取得したもの、Worker が読み取ったもの) */
+export function parsePrograms(list: unknown): ProgramPaper[] {
+  if (!Array.isArray(list) || list.length > PROGRAM_MAX) throw new AppError(`プログラムは ${PROGRAM_MAX} 本までです。`);
+  const out: ProgramPaper[] = [];
+  const seen = new Set<string>();
+  for (const v of list) {
+    const b = obj(v);
+    const title = text(b.title, 500).replace(/\s+/g, ' ');
+    if (!title) continue;
+    const key = title.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const doi = text(b.doi, 200);
+    out.push({
+      title, authors: text(b.authors, 1000), doi: /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : '',
+      url: (() => { try { return webUrl(b.url, 'URL'); } catch { return ''; } })(),
+    });
+  }
+  return out;
 }
 
 export function parseVenueImport(body: unknown): VenueImport {

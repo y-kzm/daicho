@@ -5,10 +5,11 @@ import type { Http } from '../http';
 import { claudeGenerate } from './claude';
 import { geminiGenerate } from './gemini';
 
-export function llmGenerate(http: Http, env: Env, provider: LlmProvider | undefined, prompt: string): Promise<string> {
+/** maxTokens: 応答の長さの上限。長い一覧を読み取らせる場合だけ増やす */
+export function llmGenerate(http: Http, env: Env, provider: LlmProvider | undefined, prompt: string, maxTokens = 2048): Promise<string> {
   return provider === 'claude'
-    ? claudeGenerate(http, env.ANTHROPIC_API_KEY, prompt)
-    : geminiGenerate(http, env.GEMINI_API_KEY, prompt);
+    ? claudeGenerate(http, env.ANTHROPIC_API_KEY, prompt, maxTokens)
+    : geminiGenerate(http, env.GEMINI_API_KEY, prompt, maxTokens);
 }
 
 export function providerLabel(provider: LlmProvider | undefined): string {

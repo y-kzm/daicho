@@ -1,4 +1,4 @@
-import { ISSUES_MAX, type JournalIssue, type VenueImport } from '../../shared/venues';
+import { ISSUES_MAX, type JournalIssue, type ProgramPaper, type VenueImport } from '../../shared/venues';
 
 /**
  * 論文誌の公開データ Crossref。名前・出版社・ISSN と、号ごとの論文を得る。
@@ -136,4 +136,93 @@ export async function fetchIssues(issn: string, rows = 200): Promise<JournalIssu
 export async function latestMonth(issn: string): Promise<string> {
   // 早期公開 (巻の無い論文) が多い論文誌でも号が見つかるように、少し多めに読む
   return (await fetchIssues(issn, 50))[0]?.date ?? '';
+}
+
+/* ---------- 論文集と号の論文 ---------- */
+
+interface Paper { title?: unknown; DOI?: unknown; URL?: unknown; author?: unknown; volume?: unknown; issue?: unknown; 'container-title'?: unknown }
+
+const ENTITY: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', uuml: 'ü', ouml: 'ö', auml: 'ä', Uuml: 'Ü', Ouml: 'Ö', Auml: 'Ä', szlig: 'ß',
+  eacute: 'é', egrave: 'è', aacute: 'á', agrave: 'à', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', ccedil: 'ç', ndash: '–', mdash: '—',
+};
+
+/** 文字の参照 (&uuml; &#252; など) を文字に戻す。二重にかかったもの (&amp;uuml;) も戻す */
+export function decodeEntities(t: string): string {
+  let s = t;
+  for (let i = 0; i < 2 && /&[#a-z0-9]{2,8};/i.test(s); i++) {
+    s = s.replace(/&(#x?[0-9a-f]{1,6}|[a-z]{2,8});/gi, (all, k: string) => {
+      if (k[0] !== '#') return ENTITY[k] ?? all;
+      const n = k[1] === 'x' || k[1] === 'X' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+      return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : all;
+    });
+  }
+  return s;
+}
+
+/** 題名に混ざるタグ (<i> など)、文字の参照、余分な空白を除く */
+export const plainTitle = (t: string): string => decodeEntities(t.replace(/<[^>]{0,100}>/g, '')).replace(/\s+/g, ' ').trim();
+
+export function toPapers(items: readonly Paper[]): ProgramPaper[] {
+  const out: ProgramPaper[] = [];
+  for (const it of items) {
+    const title = plainTitle(s(Array.isArray(it.title) ? it.title[0] : it.title, 600));
+    if (!title) continue;
+    const authors = (Array.isArray(it.author) ? it.author : [])
+      .map((a) => { const o = (a ?? {}) as { given?: unknown; family?: unknown; name?: unknown }; return decodeEntities([s(o.given, 80), s(o.family, 80)].filter(Boolean).join(' ') || s(o.name, 120)); })
+      .filter(Boolean).join(', ').slice(0, 1000);
+    const doi = s(it.DOI, 200);
+    out.push({ title, authors, doi, url: doi ? `https://doi.org/${doi}` : '' });
+  }
+  return out;
+}
+
+const items = (body: unknown): Paper[] => {
+  const m = body && typeof body === 'object' ? (body as { message?: { items?: unknown } }).message : null;
+  return Array.isArray(m?.items) ? (m!.items as Paper[]) : [];
+};
+
+/**
+ * その年の開催の論文集の名前の候補 (例: Proceedings of the 2023 ACM on Internet Measurement Conference)。
+ * 名前の一部が一致する論文集の論文を集めて、論文集の名前ごとに数え、年を含むものを多い順に返す
+ */
+export async function findProceedings(venue: { acronym: string; name: string }, year: number): Promise<string[]> {
+  const counts = new Map<string, number>();
+  for (const q of [...new Set([`${venue.name} ${year}`, `${venue.acronym} ${year}`].filter((x) => x.trim().length > 5))]) {
+    const url = `${API}/works?query.container-title=${encodeURIComponent(q)}&filter=type:proceedings-article,from-pub-date:${year - 1}-01-01,until-pub-date:${year + 1}-12-31&rows=100&select=container-title`;
+    for (const it of items(await get(url))) {
+      const ct = s(Array.isArray(it['container-title']) ? it['container-title'][0] : '', 400);
+      if (ct) counts.set(ct, (counts.get(ct) ?? 0) + 1);
+    }
+  }
+  const yy = String(year).slice(2);
+  const acr = venue.acronym.toLowerCase().trim();
+  const GENERIC = /^(the|and|for|international|conference|symposium|workshop|proceedings|annual|acm|ieee|usenix|ifip)$/;
+  const nameWords = venue.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERIC.test(w));
+  // 正式名の特徴のある語が半分以上入っているものを先に、略称が語として入っているだけのものを後に並べる
+  // (略称だけだと、IMC と IMC-SSGP のような別の会議が混ざる)
+  const score = (ct: string): number => {
+    const ws = new Set(ct.toLowerCase().split(/[^a-z0-9]+/));
+    const ratio = nameWords.length ? nameWords.filter((w) => ws.has(w)).length / nameWords.length : 0;
+    if (ratio >= 0.5) return 2 + ratio;
+    return acr.length >= 2 && ws.has(acr) ? 1 : 0;
+  };
+  return [...counts.entries()]
+    .filter(([ct]) => (ct.includes(String(year)) || new RegExp(`'${yy}\\b`).test(ct)) && score(ct) > 0)
+    .sort((a, b) => score(b[0]) - score(a[0]) || b[1] - a[1]).slice(0, 5).map(([ct]) => ct);
+}
+
+/** 論文集の名前が完全に一致する論文の一覧 */
+export async function fetchProceedings(containerTitle: string): Promise<ProgramPaper[]> {
+  const url = `${API}/works?filter=container-title:${encodeURIComponent(containerTitle)},type:proceedings-article&rows=1000&select=title,DOI,author`;
+  return toPapers(items(await get(url)));
+}
+
+/** 論文誌の 1 号の論文 */
+export async function fetchIssuePapers(issn: string, issue: JournalIssue): Promise<ProgramPaper[]> {
+  // 月の末日 (2 月 31 日のような日付を送らないように)
+  const last = issue.date.length > 4 ? new Date(Number(issue.date.slice(0, 4)), Number(issue.date.slice(5, 7)), 0).getDate() : 31;
+  const [from, until] = issue.date.length > 4 ? [`${issue.date}-01`, `${issue.date}-${String(last).padStart(2, '0')}`] : [`${issue.date}-01-01`, `${issue.date}-12-31`];
+  const url = `${API}/journals/${encodeURIComponent(issn)}/works?filter=type:journal-article,from-pub-date:${from},until-pub-date:${until}&rows=1000&select=title,DOI,author,volume,issue`;
+  return toPapers(items(await get(url)).filter((w) => s(w.volume, 20) === issue.volume && s(w.issue, 20) === issue.issue));
 }

@@ -7,6 +7,7 @@ import { useLibrary } from '../state/LibraryContext';
 import { useToast } from '../state/useToast';
 import { venuesApi } from './api';
 import type { EditionTarget } from './EditionDialog';
+import type { ProgramTarget } from './ProgramDialog';
 import { editionDates, entriesOf, localWhen, originalWhen, remaining, urgency } from './format';
 import { useVenues } from './VenuesContext';
 import { DeadlineTable } from './DeadlineTable';
@@ -19,12 +20,13 @@ interface Props {
   onClose: () => void;
   onEditVenue: () => void;
   onEdition: (t: EditionTarget) => void;
+  onProgram: (t: ProgramTarget) => void;
 }
 
 const isWeb = (u: string): boolean => /^https?:\/\//i.test(u);
 
 /** 選んだ会議・論文誌の詳細。年ごとの開催を新しい順に並べる */
-export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition }: Props) {
+export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProgram }: Props) {
   const { run, apply } = useVenues();
   const { data: library } = useAppData();
   const { selectSource, setQuery } = useLibrary();
@@ -123,6 +125,11 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition }: Prop
                 ? <a className="vn-link" href={e.siteUrl} target="_blank" rel="noopener">{journal ? '募集のページ' : `${e.year} 年のサイト`} ↗</a>
                 : <span className="vn-ed-nosite">{journal ? '募集のページは未登録' : `${e.year} 年のサイトは未登録`}</span>}
               <DeadlineTable deadlines={e.deadlines} now={now} year={e.year} />
+              {!journal && (
+                <button type="button" className="sbtn vn-pg-btn" onClick={() => onProgram({ venue, edition: e })}>
+                  {e.programCount > 0 ? `プログラム (${e.programCount} 本)` : 'プログラムを取得'}
+                </button>
+              )}
               {e.note && <p className="vn-note">{e.note}</p>}
             </li>
           ))}

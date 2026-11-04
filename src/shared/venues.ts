@@ -49,6 +49,10 @@ export interface VenueEdition {
   source: VenueSource;
   note: string;
   deadlines: VenueDeadline[];
+  /** 保存しているプログラムの本数 (本体は別に読む) */
+  programCount: number;
+  programSource: ProgramSource | '';
+  programFetchedAt: string;
 }
 
 export interface Venue {
@@ -85,7 +89,7 @@ export interface VenueData {
 }
 
 export type DeadlineInput = Omit<VenueDeadline, 'id'>;
-export type EditionInput = Omit<VenueEdition, 'id' | 'deadlines'> & { deadlines: DeadlineInput[] };
+export type EditionInput = Omit<VenueEdition, 'id' | 'deadlines' | 'programCount' | 'programSource' | 'programFetchedAt'> & { deadlines: DeadlineInput[] };
 export type VenueInput = Omit<Venue, 'id' | 'editions' | 'archived' | 'issues' | 'issuesCheckedAt'>;
 /** 公開データからの取り込み (1 会議ぶん) */
 export interface VenueImport { venue: VenueInput; editions: EditionInput[] }
@@ -139,6 +143,27 @@ export function sameSeries(a: string, b: string, acronym = ''): boolean {
   if (!x.size || !y.size) return true;
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared / Math.min(x.size, y.size) >= 0.5;
+}
+
+/** プログラムの取得元 */
+export const PROGRAM_SOURCES = ['crossref', 'usenix', 'ai'] as const;
+export type ProgramSource = (typeof PROGRAM_SOURCES)[number];
+export const PROGRAM_LABELS: Record<ProgramSource, string> = { crossref: 'Crossref の論文集', usenix: 'USENIX のサイト', ai: '会議のサイト (AI で読み取り)' };
+export const PROGRAM_MAX = 1500;
+
+/** プログラムの 1 本 (会議の発表、論文誌の号の論文) */
+export interface ProgramPaper {
+  title: string;
+  /** 著者 (「, 」区切り) */
+  authors: string;
+  doi: string;
+  url: string;
+}
+
+export interface EditionProgram {
+  source: ProgramSource | '';
+  fetchedAt: string;
+  papers: ProgramPaper[];
 }
 
 /** 論文誌の 1 号 */

@@ -7,7 +7,7 @@ interface GeminiPayload {
   generationConfig: { temperature: number; maxOutputTokens: number; thinkingConfig?: { thinkingBudget: number } };
 }
 
-export async function geminiGenerate(http: Http, apiKey: string | undefined, prompt: string): Promise<string> {
+export async function geminiGenerate(http: Http, apiKey: string | undefined, prompt: string, maxTokens = 2048): Promise<string> {
   if (!apiKey) {
     throw new AppError(
       'GEMINI_API_KEY が未設定です。`wrangler secret put GEMINI_API_KEY` で、Google AI Studio で発行した API キーを登録してください。',
@@ -18,7 +18,7 @@ export async function geminiGenerate(http: Http, apiKey: string | undefined, pro
   outer: for (const model of models) {
     const payload: GeminiPayload = {
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+      generationConfig: { temperature: 0.3, maxOutputTokens: maxTokens, thinkingConfig: { thinkingBudget: 0 } },
     };
     for (let attempt = 0; attempt < 3; attempt++) {
       res = await http.postJson(

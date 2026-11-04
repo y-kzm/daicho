@@ -12,6 +12,7 @@ import { ImportDialog } from './ImportDialog';
 import { JournalAddDialog } from './JournalAddDialog';
 import { JournalRow } from './JournalRow';
 import { VenueDialog } from './VenueDialog';
+import { ProgramDialog, type ProgramTarget } from './ProgramDialog';
 import { VenuePanel } from './VenuePanel';
 import { VenueRow } from './VenueRow';
 import { useAutoIssues } from './useAutoIssues';
@@ -23,7 +24,8 @@ type Dialog =
   | { kind: 'venue'; venue: Venue | null; initial?: Partial<VenueInput> }
   | { kind: 'edition'; target: EditionTarget }
   | { kind: 'import' }
-  | { kind: 'calendar' };
+  | { kind: 'calendar' }
+  | { kind: 'program'; target: ProgramTarget };
 
 type View = 'list' | 'calendar';
 const VIEW_KEY = 'daicho.venues.view';
@@ -126,7 +128,8 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
       {selected && (
         <VenuePanel venue={selected} now={now} onClose={() => setSelectedId(null)}
           onEditVenue={() => setDialog({ kind: 'venue', venue: selected })}
-          onEdition={(target) => setDialog({ kind: 'edition', target })} />
+          onEdition={(target) => setDialog({ kind: 'edition', target })}
+          onProgram={(target) => setDialog({ kind: 'program', target })} />
       )}
 
       <VenueDialog open={dialog.kind === 'venue'} venue={dialog.kind === 'venue' ? dialog.venue : null}
@@ -137,6 +140,7 @@ function VenuesInner({ kind }: { kind: VenueKind }) {
         ? <ImportDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={addManually} />
         : <JournalAddDialog open={dialog.kind === 'import'} onClose={close} onImported={(id) => setSelectedId(id)} onManual={addManually} />}
       <CalendarDialog open={dialog.kind === 'calendar'} onClose={close} />
+      <ProgramDialog target={dialog.kind === 'program' ? dialog.target : null} onClose={close} />
     </div>
   );
 }

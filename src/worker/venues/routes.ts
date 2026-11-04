@@ -7,12 +7,13 @@ import { httpFor, jsonBody } from '../routes/context';
 import { parseIdParam, str } from '../validate';
 import {
   deleteEdition, deleteVenue, getCalendarToken, getEdition, getVenue, importVenue, insertEdition, insertVenue, loadVenues,
-  setArchived, setCalendarToken, setIssues, updateEdition, updateVenue,
+  getProgram, setArchived, setCalendarToken, setIssues, setProgram, updateEdition, updateVenue,
 } from './db';
 import { extractEdition } from './extract';
 import { buildIcs } from './ics';
 import { findSite, isPublicUrl } from './site';
-import { parseEditionInput, parseIssues, parseVenueImport, parseVenueInput, webUrl } from './validate';
+import { fetchProgram } from './program';
+import { parseEditionInput, parseIssues, parsePrograms, parseVenueImport, parseVenueInput, webUrl } from './validate';
 import { todayJst } from '../date';
 import { loadWikicfpEvent, searchWikicfp } from './wikicfp';
 
@@ -124,6 +125,29 @@ venues.delete('/editions/:id', async (c) => {
 venues.post('/editions/:id/find-site', async (c) => {
   const { venue, edition } = await getEdition(c.env.DB, idOf(c));
   return c.json(await findSite(venue, edition));
+});
+
+// プログラム (発表タイトルの一覧)
+venues.get('/editions/:id/program', async (c) => c.json(await getProgram(c.env.DB, idOf(c))));
+
+// 画面が Crossref の論文集から取得したプログラムを保存する
+venues.put('/editions/:id/program', async (c) => {
+  const body = await jsonBody(c);
+  if (str(body.source) !== 'crossref') throw new AppError('取得元が不正です。');
+  await setProgram(c.env.DB, idOf(c), 'crossref', parsePrograms(body.papers), todayJst());
+  return c.json({ ...(await getProgram(c.env.DB, idOf(c))), ...(await data(c.env.DB)) });
+});
+
+// 会議のサイトからプログラムを取得して保存する (USENIX のサイトは読み取り、それ以外は AI で読む)
+venues.post('/editions/:id/program/fetch', async (c) => {
+  const body = await jsonBody(c);
+  const { venue, edition } = await getEdition(c.env.DB, idOf(c));
+  const pageUrl = webUrl(body.url, 'プログラムのページの URL') || edition.siteUrl;
+  if (!pageUrl) throw new AppError('プログラムか採録論文のページの URL を入力してください。');
+  const provider = str(body.provider) === 'claude' ? 'claude' : 'gemini';
+  const r = await fetchProgram(httpFor(c.env), c.env, provider, { title: editionTitle(venue, edition), pageUrl });
+  await setProgram(c.env.DB, edition.id, r.source, parsePrograms(r.papers), todayJst());
+  return c.json({ ...(await getProgram(c.env.DB, edition.id)), ...(await data(c.env.DB)) });
 });
 
 // サイトから日程の候補を読み取る (保存はしない)

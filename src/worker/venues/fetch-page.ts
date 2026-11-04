@@ -11,7 +11,8 @@ export interface Page { status: number; text: string; url: string }
  * 外部のページを取得する。転送は自動では追わず、転送先も取得してよい宛先かを確かめる。
  * 本文は先頭の 500 KB までしか読まない。取得できない場合は status 0 を返す。
  */
-export async function fetchPage(url: string): Promise<Page> {
+/** maxBytes: 読む量の上限。プログラムのように長いページだけ増やす */
+export async function fetchPage(url: string, maxBytes = BYTES_MAX): Promise<Page> {
   let current = url;
   for (let hop = 0; hop <= HOPS_MAX; hop++) {
     if (!isPublicUrl(current)) return { status: 0, text: '', url: current };
@@ -35,18 +36,18 @@ export async function fetchPage(url: string): Promise<Page> {
       }
       continue;
     }
-    return { status: res.status, text: res.status === 200 ? await readLimited(res) : '', url: current };
+    return { status: res.status, text: res.status === 200 ? await readLimited(res, maxBytes) : '', url: current };
   }
   return { status: 0, text: '', url: current };
 }
 
-async function readLimited(res: Response): Promise<string> {
-  if (!res.body) return (await res.text()).slice(0, BYTES_MAX);
+async function readLimited(res: Response, max: number): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, max);
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
-    while (size < BYTES_MAX) {
+    while (size < max) {
       const { done, value } = await reader.read();
       if (done || !value) break;
       chunks.push(value);
@@ -55,7 +56,7 @@ async function readLimited(res: Response): Promise<string> {
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  const all = new Uint8Array(Math.min(size, BYTES_MAX));
+  const all = new Uint8Array(Math.min(size, max));
   let at = 0;
   for (const c of chunks) {
     const part = c.subarray(0, Math.min(c.length, all.length - at));

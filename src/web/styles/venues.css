@@ -268,3 +268,27 @@ form.vn-cal-url input { font-family: inherit; font-size: 13.5px; background: var
 .vn-fact { overflow: hidden; }
 .vn-fact-v, .vn-fact-left { flex-shrink: 0; }
 .vn-fact-place { min-width: 0; flex: 1 1 auto; }
+
+/* ---------- プログラムと号の目次 ---------- */
+#programDialog { width: min(860px, 94vw); }
+.vn-pg-btn { margin-top: 8px; }
+.vn-pg-fetch { display: flex; flex-direction: column; gap: 14px; }
+.vn-pg-fetch h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.vn-pg-fetch .vn-dialog-note { margin: 2px 0 6px; }
+.vn-pg-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.vn-pg-pick select, .vn-pg-pick input {
+  min-width: 0; flex: 1 1 240px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font: inherit; font-size: 13px;
+}
+.vn-pg-pick select[aria-label="AI の種類"] { flex: 0 0 auto; }
+.vn-pl-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vn-pl-head .aep-q { flex: 1 1 260px; }
+.vn-pl-count { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.vn-pl-list { list-style: none; margin: 10px 0; padding: 0; max-height: 56vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.vn-pl-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; }
+.vn-pl-list > li + li { border-top: 1px solid var(--line-soft); }
+.vn-pl-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vn-pl-title { font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.vn-pl-title:hover { text-decoration: underline; }
+.vn-pl-authors { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-pl-have { font-size: 12px; font-weight: 600; color: var(--r-done); white-space: nowrap; }
+.vn-issues .linkbtn { font: inherit; }

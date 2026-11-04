@@ -40,7 +40,7 @@ describe('deadlineTable', () => {
 
 describe('lastHeld', () => {
   const e = (id: number, startDate: string, endDate: string): VenueEdition => ({
-    id, year: Number(startDate.slice(0, 4)) || 2000, label: '', siteUrl: '', place: '', dateText: '', startDate, endDate, estimated: false, source: 'manual', note: '', deadlines: [],
+    id, year: Number(startDate.slice(0, 4)) || 2000, label: '', siteUrl: '', place: '', dateText: '', startDate, endDate, estimated: false, source: 'manual', note: '', deadlines: [], programCount: 0, programSource: '', programFetchedAt: '',
   });
   it('picks the most recent edition that has ended', () => {
     const v = { editions: [e(1, '2025-10-28', '2025-10-31'), e(2, '2026-10-12', '2026-10-16'), e(3, '2024-11-04', '2024-11-06'), e(4, '', '')] };

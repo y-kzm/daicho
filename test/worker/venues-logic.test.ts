@@ -10,7 +10,7 @@ const deadline = (over: Partial<VenueDeadline> = {}): VenueDeadline => ({
 });
 const edition = (over: Partial<VenueEdition> = {}): VenueEdition => ({
   id: 7, year: 2026, label: '', siteUrl: 'https://x.org/2026/', place: 'Madrid, Spain', dateText: 'Oct 12-16, 2026', startDate: '2026-10-12',
-  endDate: '2026-10-16', estimated: false, source: 'manual', note: '', deadlines: [], ...over,
+  endDate: '2026-10-16', estimated: false, source: 'manual', note: '', deadlines: [], programCount: 0, programSource: '', programFetchedAt: '', ...over,
 });
 const venue = (over: Partial<Venue> = {}): Venue => ({
   id: 1, kind: 'conference', acronym: 'IMC', name: 'Internet Measurement Conference', org: 'ACM', field: '', core: 'A', impactFactor: '',
