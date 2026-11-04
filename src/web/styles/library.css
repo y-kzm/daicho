@@ -12,7 +12,7 @@
 .f-search::placeholder { color: var(--ink-3); }
 .view-controls { display: flex; align-items: center; gap: 8px; }
 /* 折り返しても右端に置く (右ぞろえのパネルが画面の左へはみ出さないように) */
-.lib-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.lib-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .chips-note { font-size: 12.5px; color: var(--ink-2); }
 .lib-tools .aep { position: relative; }
 
