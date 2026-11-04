@@ -140,7 +140,10 @@ export async function latestMonth(issn: string): Promise<string> {
 
 /* ---------- 論文集と号の論文 ---------- */
 
-interface Paper { title?: unknown; DOI?: unknown; URL?: unknown; author?: unknown; volume?: unknown; issue?: unknown; 'container-title'?: unknown }
+interface Paper {
+  title?: unknown; DOI?: unknown; URL?: unknown; author?: unknown; volume?: unknown; issue?: unknown; 'container-title'?: unknown;
+  published?: { 'date-parts'?: unknown };
+}
 
 const ENTITY: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', uuml: 'ü', ouml: 'ö', auml: 'ä', Uuml: 'Ü', Ouml: 'Ö', Auml: 'Ä', szlig: 'ß',
@@ -172,7 +175,15 @@ export function toPapers(items: readonly Paper[]): ProgramPaper[] {
       .map((a) => { const o = (a ?? {}) as { given?: unknown; family?: unknown; name?: unknown }; return decodeEntities([s(o.given, 80), s(o.family, 80)].filter(Boolean).join(' ') || s(o.name, 120)); })
       .filter(Boolean).join(', ').slice(0, 1000);
     const doi = s(it.DOI, 200);
-    out.push({ title, authors, doi, url: doi ? `https://doi.org/${doi}` : '' });
+    const parts = Array.isArray(it.published?.['date-parts']) ? (it.published!['date-parts'] as unknown[])[0] : null;
+    const [y, m] = Array.isArray(parts) ? parts.map(Number) : [];
+    const date = y ? (m && m >= 1 && m <= 12 ? `${y}-${String(m).padStart(2, '0')}` : String(y)) : '';
+    const volume = s(it.volume, 20);
+    const issue = s(it.issue, 20);
+    out.push({
+      title, authors, doi, url: doi ? `https://doi.org/${doi}` : '',
+      ...(date ? { date } : {}), ...(it.volume !== undefined || it.issue !== undefined ? { where: volume ? `Vol. ${volume}${issue ? ` No. ${issue}` : ''}` : '' } : {}),
+    });
   }
   return out;
 }
@@ -254,4 +265,10 @@ export async function fetchIssuePapers(issn: string, issue: JournalIssue): Promi
   const until = ymd(new Date(y, m, 0));
   const url = `${API}/journals/${encodeURIComponent(issn)}/works?filter=type:journal-article,from-pub-date:${from},until-pub-date:${until}&rows=1000&select=title,DOI,author,volume,issue`;
   return toPapers(items(await get(url)).filter((w) => s(w.volume, 20) === issue.volume && s(w.issue, 20) === issue.issue));
+}
+
+/** 論文誌に最近出た論文 (新しい順)。巻や号がまだ決まっていない早期公開の論文も含める */
+export async function fetchRecentPapers(issn: string, rows = 100): Promise<ProgramPaper[]> {
+  const url = `${API}/journals/${encodeURIComponent(issn)}/works?filter=type:journal-article&sort=published&order=desc&rows=${rows}&select=title,DOI,author,volume,issue,published`;
+  return toPapers(items(await get(url))).map((p) => (p.where === undefined ? { ...p, where: '' } : p));
 }

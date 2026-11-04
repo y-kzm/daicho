@@ -158,6 +158,10 @@ export interface ProgramPaper {
   authors: string;
   doi: string;
   url: string;
+  /** 出た月 (YYYY-MM)。論文誌の論文に付く (会議のプログラムでは無い) */
+  date?: string;
+  /** 巻と号 (例: Vol. 34 No. 2)。早期公開の論文は空 */
+  where?: string;
 }
 
 export interface EditionProgram {

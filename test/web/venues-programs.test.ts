@@ -90,3 +90,17 @@ describe('library link', () => {
     });
   });
 });
+
+describe('fetchRecentPapers', () => {
+  it('lists recent articles newest first, with the month and the issue or early access', async () => {
+    const { fetchRecentPapers } = await import('../../src/web/venues/crossref');
+    const urls = serve(() => ({ message: { items: [
+      { title: ['Early'], DOI: '10.1/a', published: { 'date-parts': [[2026, 11]] } },
+      { title: ['In issue'], DOI: '10.1/b', volume: '34', issue: '5', published: { 'date-parts': [[2026, 10]] } },
+      { title: ['Volume only'], volume: '44', published: { 'date-parts': [[2026]] } },
+    ] } }));
+    const r = await fetchRecentPapers('2998-4157');
+    expect(r.map((p) => [p.title, p.date, p.where])).toEqual([['Early', '2026-11', ''], ['In issue', '2026-10', 'Vol. 34 No. 5'], ['Volume only', '2026', 'Vol. 44']]);
+    expect(urls[0]).toContain('/journals/2998-4157/works?filter=type:journal-article&sort=published&order=desc&rows=100');
+  });
+});

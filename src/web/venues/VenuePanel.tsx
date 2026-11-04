@@ -12,6 +12,7 @@ import { editionDates, entriesOf, localWhen, originalWhen, remaining, urgency } 
 import { useVenues } from './VenuesContext';
 import { DeadlineTable } from './DeadlineTable';
 import { JournalIssues } from './JournalIssues';
+import { RecentPapers } from './RecentPapers';
 import { WORDS } from './words';
 
 interface Props {
@@ -99,6 +100,7 @@ export function VenuePanel({ venue, now, onClose, onEditVenue, onEdition, onProg
         <button type="button" className="linkbtn" onClick={showPapers}>台帳にある論文 {papers.length} 件を表示</button>
       )}
 
+      {journal && <RecentPapers venue={venue} />}
       {journal && <JournalIssues venue={venue} now={now} />}
 
       <section className="dp-sec">

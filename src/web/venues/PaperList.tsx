@@ -58,7 +58,11 @@ export function PaperList({ papers, venue, year }: Props) {
             <li key={i}>
               <span className="vn-pl-main">
                 {link ? <a className="vn-pl-title" href={link} target="_blank" rel="noopener">{p.title}</a> : <span className="vn-pl-title">{p.title}</span>}
-                {p.authors && <span className="vn-pl-authors">{p.authors}</span>}
+                {(p.authors || p.date || p.where !== undefined) && (
+                  <span className="vn-pl-authors">
+                    {[p.date && `${p.date.slice(0, 4)}/${Number(p.date.slice(5, 7)) || ''}`.replace(/\/$/, ''), p.where !== undefined && (p.where || '早期公開'), p.authors].filter(Boolean).join(' · ')}
+                  </span>
+                )}
               </span>
               {entry || added.has(p.title)
                 ? <span className="vn-pl-have" title={entry ? `台帳: ${entry.title}` : undefined}>台帳にある</span>
