@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditionProgram, VenueData } from '../../src/shared/venues';
-import { parseAiProgram, parseUsenix, usenixProgramUrl } from '../../src/worker/venues/program';
+import { parseAiProgram, parseTruncatedArray, parseUsenix, usenixProgramUrl } from '../../src/worker/venues/program';
 import { mockFetch } from './fetch-mock';
 import { call, type ErrorBody } from './request';
 
@@ -36,6 +36,14 @@ describe('USENIX program', () => {
       parseUsenix(html);
       expect(Date.now() - t0).toBeLessThan(1500);
     }
+  });
+});
+
+describe('parseTruncatedArray', () => {
+  it('reads an answer that was cut off at the length limit', () => {
+    expect(parseTruncatedArray('[{"title":"A"},{"title":"B"},{"title":"C')).toEqual([{ title: 'A' }, { title: 'B' }]);
+    expect(parseTruncatedArray('```json\n[{"title":"A"}]\n```')).toEqual([{ title: 'A' }]);
+    expect(parseTruncatedArray('no list here')).toEqual([]);
   });
 });
 
@@ -104,6 +112,19 @@ describe('program routes', () => {
     expect((await call<ErrorBody>('POST', `/api/venues/editions/${eid}/program/fetch`, { url: 'http://127.0.0.1/' })).status).toBe(400);
     // 失敗しても、前のプログラムは残る
     expect((await call<EditionProgram>('GET', `/api/venues/editions/${eid}/program`)).json.papers).toHaveLength(2);
+  });
+
+  it('saves a long program in one go, in order', async () => {
+    const { eid } = await seed('');
+    const papers = Array.from({ length: 650 }, (_, i) => ({ title: `Paper ${i}`, authors: `A${i}`, doi: `10.1145/1.${i}`, url: '' }));
+    const r = await call<EditionProgram & Data>('PUT', `/api/venues/editions/${eid}/program`, { source: 'crossref', papers });
+    expect(r.status).toBe(200);
+    expect(r.json.papers).toHaveLength(650);
+    expect(r.json.papers[0]).toEqual({ title: 'Paper 0', authors: 'A0', doi: '10.1145/1.0', url: '' });
+    expect(r.json.papers[649]!.title).toBe('Paper 649');
+    expect(r.json.venues[0]!.editions[0]!.programCount).toBe(650);
+    const again = await call<EditionProgram>('PUT', `/api/venues/editions/${eid}/program`, { source: 'crossref', papers: papers.slice(0, 3) });
+    expect(again.json.papers.map((p) => p.title)).toEqual(['Paper 0', 'Paper 1', 'Paper 2']);
   });
 
   it('deletes the program with its edition', async () => {

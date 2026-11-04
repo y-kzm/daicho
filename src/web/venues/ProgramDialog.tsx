@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LlmProvider } from '../../shared/types';
-import { editionTitle, PROGRAM_LABELS, type EditionProgram, type Venue, type VenueEdition } from '../../shared/venues';
+import { editionTitle, PROGRAM_LABELS, PROGRAM_MAX, type EditionProgram, type Venue, type VenueEdition } from '../../shared/venues';
 import { Modal } from '../components/Modal';
 import { useToast } from '../state/useToast';
 import { venuesApi } from './api';
@@ -38,7 +38,8 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
     let alive = true;
     venuesApi.program(edition.id).then(
       (p) => { if (alive) { setProgram(p); setBusy(''); } },
-      (err: Error) => { if (alive) { toast(err.message, true); setBusy(''); } },
+      // 読み込めなかった場合も、取得の操作はできるようにする
+      (err: Error) => { if (alive) { toast(err.message, true); setProgram({ source: '', fetchedAt: '', papers: [] }); setBusy(''); } },
     );
     return () => { alive = false; };
   }, [edition.id, toast]);
@@ -55,13 +56,13 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
     if (!list.length) toast('Crossref に、この開催の論文集が見つかりませんでした。下の「サイトから取得」を使ってください。', true);
   });
   const fromCrossref = () => run('crossref', async () => {
-    const papers = await fetchProceedings(picked);
+    const { papers, total } = await fetchProceedings(picked);
     if (!papers.length) throw new Error('この論文集には論文が見つかりませんでした。');
-    const r = await venuesApi.saveProgram(edition.id, papers);
+    const r = await venuesApi.saveProgram(edition.id, papers.slice(0, PROGRAM_MAX));
     apply(r);
     setProgram(r);
     setRedo(false);
-    toast(`${r.papers.length} 本を取得しました`);
+    toast(total > r.papers.length ? `全 ${total} 本のうち、${r.papers.length} 本を取得しました` : `${r.papers.length} 本を取得しました`, total > r.papers.length);
   });
   const fromSite = () => run('site', async () => {
     const r = await venuesApi.fetchProgram(edition.id, url.trim(), provider);
@@ -112,7 +113,7 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
             <p className="vn-dialog-note">
               {isUsenix(url)
                 ? 'USENIX の会議は、サイトのプログラムのページから読み取ります。'
-                : 'プログラムか採録論文 (Accepted Papers) のページを AI で読み取ります。登録済みの LLM の API キーを使います。'}
+                : 'プログラムか採録論文 (Accepted Papers) のページを AI で読み取ります。登録済みの LLM の API キーを使います。とても長いページは、前の部分 (最大 250 本) だけを読みます。'}
             </p>
             <div className="vn-pg-pick">
               <input type="url" aria-label="プログラムのページの URL" placeholder="https://" value={url} onChange={(ev) => setUrl(ev.target.value)} />

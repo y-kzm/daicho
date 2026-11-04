@@ -31,6 +31,10 @@ describe('deadlineTable', () => {
     expect(t.others.map((c) => c.deadline.label)).toEqual(['Artifact evaluation']);
     expect(deadlineTable([], now)).toEqual({ rows: [], kinds: [], others: [], showLabel: false });
   });
+  it('keeps cycles without a readable date at the end and not past', () => {
+    const t = deadlineTable([d('paper', 'soon', 'Fall'), d('paper', 'later', 'Winter'), d('paper', '2026-06-01', 'Summer')], now);
+    expect(t.rows.map((r) => [r.label, r.state])).toEqual([['Summer', 'next'], ['Fall', 'later'], ['Winter', 'later']]);
+  });
   it('moves a second deadline of the same kind in one cycle to the others', () => {
     const t = deadlineTable([d('paper', '2026-06-01', 'Summer'), d('paper', '2026-06-08', 'Summer')], now);
     expect(t.rows).toHaveLength(1);

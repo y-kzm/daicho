@@ -9,10 +9,12 @@ import { fetchPage } from './fetch-page';
 import { isPublicUrl } from './site';
 
 /** プログラムのページは長いので、ふつうのページより多く読む */
-const PROGRAM_BYTES = 4_000_000;
+const PROGRAM_BYTES = 3_000_000;
 /** AI に渡す本文の長さの上限 */
 const AI_TEXT_MAX = 60_000;
-const AI_PAPERS_MAX = 400;
+const AI_PAPERS_MAX = 250;
+/** 1 回の AI の応答で読み取れる量に収まるように、本文はこの長さまでにする */
+const AI_HTML_MAX = 1_500_000;
 
 /** USENIX の会議のサイト (例: https://www.usenix.org/conference/nsdi25) から、プログラムのページの URL を作る */
 export function usenixProgramUrl(url: string): string | null {
@@ -62,6 +64,25 @@ function programPrompt(title: string, text: string): string {
   ].join('\n');
 }
 
+/**
+ * AI の応答の配列を読む。応答の長さの上限で途中で切れた場合は、最後の完全な要素までを読む
+ */
+export function parseTruncatedArray(text: string): unknown {
+  try {
+    return parseJsonLoose(text, 'array');
+  } catch {
+    const s = String(text || '').replace(/```[a-z]*\n?/gi, '');
+    const start = s.indexOf('[');
+    const end = s.lastIndexOf('}');
+    if (start === -1 || end <= start) return [];
+    try {
+      return JSON.parse(s.slice(start, end + 1) + ']');
+    } catch {
+      return [];
+    }
+  }
+}
+
 export function parseAiProgram(raw: unknown): ProgramPaper[] {
   const out: ProgramPaper[] = [];
   for (const v of Array.isArray(raw) ? raw.slice(0, AI_PAPERS_MAX) : []) {
@@ -88,10 +109,10 @@ export async function fetchProgram(
     const papers = parseUsenix(page.text);
     if (papers.length) return { source: 'usenix', papers };
   }
-  const text = htmlToText(page.text).slice(0, AI_TEXT_MAX);
+  const text = htmlToText(page.text, AI_HTML_MAX).slice(0, AI_TEXT_MAX);
   if (text.length < 40) throw new AppError('ページから本文を読み取れませんでした。画面の表示に JavaScript が必要なサイトかもしれません。', 422);
   const answer = await llmGenerate(http, env, provider, programPrompt(target.title, text), 16000);
-  const papers = parseAiProgram(parseJsonLoose(answer, 'array'));
+  const papers = parseAiProgram(parseTruncatedArray(answer));
   if (!papers.length) throw new AppError('ページから発表の一覧を読み取れませんでした。採録論文やプログラムのページの URL を入れてください。', 422);
   return { source: 'ai', papers };
 }

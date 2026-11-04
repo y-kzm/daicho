@@ -212,17 +212,46 @@ export async function findProceedings(venue: { acronym: string; name: string }, 
     .sort((a, b) => score(b[0]) - score(a[0]) || b[1] - a[1]).slice(0, 5).map(([ct]) => ct);
 }
 
-/** 論文集の名前が完全に一致する論文の一覧 */
-export async function fetchProceedings(containerTitle: string): Promise<ProgramPaper[]> {
-  const url = `${API}/works?filter=container-title:${encodeURIComponent(containerTitle)},type:proceedings-article&rows=1000&select=title,DOI,author`;
-  return toPapers(items(await get(url)));
+/** 1 回で受け取る件数と、受け取る件数の上限 (大きな会議では 2000 本を超える) */
+const PAGE_ROWS = 1000;
+const PROCEEDINGS_MAX = 3000;
+
+/**
+ * 論文集の名前が完全に一致する論文の一覧。件数が多い場合は、続きを順に受け取る。
+ * 名前に「,」を含む場合は絞り込みの書式が壊れるので、名前で探してから完全に一致するものだけを残す
+ */
+export async function fetchProceedings(containerTitle: string): Promise<{ papers: ProgramPaper[]; total: number }> {
+  const comma = containerTitle.includes(',');
+  const base = comma
+    ? `${API}/works?query.container-title=${encodeURIComponent(containerTitle)}&filter=type:proceedings-article&select=title,DOI,author,container-title`
+    : `${API}/works?filter=container-title:${encodeURIComponent(containerTitle)},type:proceedings-article&select=title,DOI,author`;
+  const all: Paper[] = [];
+  let cursor = '*';
+  let total = 0;
+  while (all.length < PROCEEDINGS_MAX) {
+    const body = await get(`${base}&rows=${PAGE_ROWS}&cursor=${encodeURIComponent(cursor)}`);
+    const m = body && typeof body === 'object' ? (body as { message?: { items?: unknown; 'total-results'?: unknown; 'next-cursor'?: unknown } }).message : null;
+    const page = Array.isArray(m?.items) ? (m!.items as Paper[]) : [];
+    total = typeof m?.['total-results'] === 'number' ? m['total-results'] : total;
+    all.push(...(comma ? page.filter((w) => s(Array.isArray(w['container-title']) ? w['container-title'][0] : '', 400) === containerTitle) : page));
+    const next = typeof m?.['next-cursor'] === 'string' ? m['next-cursor'] : '';
+    // 名前で探す場合は、関係の薄い論文が延々と続くので、最初の 1 回だけにする
+    if (comma || page.length < PAGE_ROWS || !next) break;
+    cursor = next;
+  }
+  const papers = toPapers(all);
+  return { papers, total: comma ? papers.length : Math.max(total, papers.length) };
 }
 
 /** 論文誌の 1 号の論文 */
 export async function fetchIssuePapers(issn: string, issue: JournalIssue): Promise<ProgramPaper[]> {
+  // 号に載る前に公開された論文も拾えるように、号の月の 6 か月前から探し、巻と号で絞る
+  const y = Number(issue.date.slice(0, 4));
+  const m = issue.date.length > 4 ? Number(issue.date.slice(5, 7)) : 12;
+  const ymd = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const from = issue.date.length > 4 ? ymd(new Date(y, m - 7, 1)) : `${y - 1}-07-01`;
   // 月の末日 (2 月 31 日のような日付を送らないように)
-  const last = issue.date.length > 4 ? new Date(Number(issue.date.slice(0, 4)), Number(issue.date.slice(5, 7)), 0).getDate() : 31;
-  const [from, until] = issue.date.length > 4 ? [`${issue.date}-01`, `${issue.date}-${String(last).padStart(2, '0')}`] : [`${issue.date}-01-01`, `${issue.date}-12-31`];
+  const until = ymd(new Date(y, m, 0));
   const url = `${API}/journals/${encodeURIComponent(issn)}/works?filter=type:journal-article,from-pub-date:${from},until-pub-date:${until}&rows=1000&select=title,DOI,author,volume,issue`;
   return toPapers(items(await get(url)).filter((w) => s(w.volume, 20) === issue.volume && s(w.issue, 20) === issue.issue));
 }

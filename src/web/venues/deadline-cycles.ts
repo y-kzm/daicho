@@ -41,11 +41,12 @@ export function deadlineTable(deadlines: readonly VenueDeadline[], now: Date): D
     if (!Number.isNaN(t)) { row.first = Math.min(row.first, t); row.last = Math.max(row.last, t); }
     rows.set(key, row);
   }
-  const sorted = [...rows.values()].sort((a, b) => a.first - b.first);
+  // 日時の読めない回は最後に並べる (Infinity どうしの引き算で NaN にならないように)
+  const sorted = [...rows.values()].sort((a, b) => (a.first === b.first ? 0 : a.first === Infinity ? 1 : b.first === Infinity ? -1 : a.first - b.first));
   let nextSeen = false;
   const out: CycleRow[] = sorted.map((r) => {
     let state: CycleRow['state'] = 'later';
-    if (r.last < now.getTime()) state = 'past';
+    if (r.last !== -Infinity && r.last < now.getTime()) state = 'past';
     else if (!nextSeen) { state = 'next'; nextSeen = true; }
     return { label: r.label, cells: r.cells, state };
   });

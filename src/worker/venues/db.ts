@@ -48,18 +48,28 @@ export async function getProgram(db: D1Database, editionId: number): Promise<Edi
   return { source: e.program_source as ProgramSource | '', fetchedAt: e.program_fetched_at, papers: rows };
 }
 
-/** プログラムを置き換える (取得し直した場合は、前の一覧を消す) */
+/** 1 つの INSERT 文で入れる本数 (束縛する値は JSON 1 個なので、本数は値の数の上限に関係しない) */
+const PROGRAM_CHUNK = 300;
+
+/**
+ * プログラムを置き換える。前の一覧の削除と新しい一覧の追加を 1 つの batch (= 1 つのトランザクション) で行う
+ * (途中で失敗した場合に、前の一覧が消えて一部だけ残る状態にしない)
+ */
 export async function setProgram(db: D1Database, editionId: number, source: ProgramSource, papers: ProgramPaper[], today: string): Promise<void> {
   const e = await db.prepare('SELECT id FROM venue_editions WHERE id = ?').bind(editionId).first();
   if (!e) throw notFound('開催');
-  const stmts = [
+  const inserts: D1PreparedStatement[] = [];
+  for (let i = 0; i < papers.length; i += PROGRAM_CHUNK) {
+    inserts.push(db.prepare(
+      'INSERT INTO edition_papers (edition_id, position, title, authors, doi, url) ' +
+        "SELECT ?, ? + key, json_extract(value, '$.title'), json_extract(value, '$.authors'), json_extract(value, '$.doi'), json_extract(value, '$.url') FROM json_each(?)",
+    ).bind(editionId, i, JSON.stringify(papers.slice(i, i + PROGRAM_CHUNK))));
+  }
+  await db.batch([
     db.prepare('DELETE FROM edition_papers WHERE edition_id = ?').bind(editionId),
     db.prepare('UPDATE venue_editions SET program_source = ?, program_fetched_at = ? WHERE id = ?').bind(source, today, editionId),
-    ...papers.map((p, i) => db.prepare('INSERT INTO edition_papers (edition_id, position, title, authors, doi, url) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(editionId, i, p.title, p.authors, p.doi, p.url)),
-  ];
-  // D1 の batch は 1 回の文の数に上限があるので、分けて送る (最初の 2 文は必ず先頭の束に入る)
-  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
+    ...inserts,
+  ]);
 }
 
 export async function setIssues(db: D1Database, id: number, issues: JournalIssue[], today: string): Promise<void> {

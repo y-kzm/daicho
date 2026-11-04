@@ -31,8 +31,8 @@ function decodeEntities(s: string): string {
  * HTML から本文を取り出す。script や style の中身とコメントを除き、タグを空白か改行にする。
  * 文字列を先頭から 1 回だけ進む (閉じていないタグが大量にあるページでも、処理時間が入力の長さに比例する)。
  */
-export function htmlToText(html: string): string {
-  const src = html.length > PAGE_MAX ? html.slice(0, PAGE_MAX) : html;
+export function htmlToText(html: string, max = PAGE_MAX): string {
+  const src = html.length > max ? html.slice(0, max) : html;
   const out: string[] = [];
   let i = 0;
   while (i < src.length) {

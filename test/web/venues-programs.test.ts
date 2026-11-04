@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchIssuePapers, findProceedings, plainTitle, toPapers } from '../../src/web/venues/crossref';
+import { fetchIssuePapers, fetchProceedings, findProceedings, plainTitle, toPapers } from '../../src/web/venues/crossref';
 import { entryFromPaper, libraryIndex } from '../../src/web/venues/library-link';
 import { entry } from './helpers';
 
@@ -40,9 +40,35 @@ describe('Crossref papers', () => {
     ] } }));
     const r = await fetchIssuePapers('1063-6692', { volume: '32', issue: '6', date: '2024-02', articles: 2 });
     expect(r.map((p) => p.title)).toEqual(['In issue']);
-    expect(urls[0]).toContain('from-pub-date:2024-02-01,until-pub-date:2024-02-29');
+    expect(urls[0]).toContain('from-pub-date:2023-08-01,until-pub-date:2024-02-29');
     await fetchIssuePapers('1063-6692', { volume: '32', issue: '6', date: '2024', articles: 2 });
-    expect(urls[1]).toContain('from-pub-date:2024-01-01,until-pub-date:2024-12-31');
+    expect(urls[1]).toContain('from-pub-date:2023-07-01,until-pub-date:2024-12-31');
+  });
+});
+
+describe('fetchProceedings', () => {
+  it('follows the cursor for large proceedings', async () => {
+    let n = 0;
+    const urls = serve(() => {
+      n++;
+      return { message: { 'total-results': 1500, 'next-cursor': 'c' + n, items: Array.from({ length: n === 1 ? 1000 : 500 }, (_, i) => ({ title: [`P${n}-${i}`] })) } };
+    });
+    const r = await fetchProceedings('Proceedings of the Big Conference 2025');
+    expect(r).toMatchObject({ total: 1500 });
+    expect(r.papers).toHaveLength(1500);
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain('filter=container-title:Proceedings%20of%20the%20Big%20Conference%202025,type:proceedings-article');
+    expect(urls[1]).toContain('cursor=c1');
+  });
+  it('searches by name and keeps exact matches when the name has a comma', async () => {
+    const ct = '2023 Design, Automation & Test in Europe Conference & Exhibition (DATE)';
+    const urls = serve(() => ({ message: { 'total-results': 3, items: [
+      { title: ['In'], 'container-title': [ct] }, { title: ['Out'], 'container-title': ['2022 Design, Automation & Test in Europe'] },
+    ] } }));
+    const r = await fetchProceedings(ct);
+    expect(r.papers.map((p) => p.title)).toEqual(['In']);
+    expect(urls[0]).toContain('query.container-title=');
+    expect(urls[0]).not.toContain('filter=container-title:');
   });
 });
 
