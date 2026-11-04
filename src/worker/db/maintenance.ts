@@ -15,7 +15,8 @@ export const CSV_HEADER = [
 
 function csvCell(v: string): string {
   let s = String(v ?? '');
-  if (/^[=+\-@]/.test(s)) s = "'" + s; // 表計算ソフトでの数式展開を防ぐ
+  // 表計算ソフトでの数式展開を防ぐ (先頭のタブと CR も、数式の前置きとして扱われることがある)
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 

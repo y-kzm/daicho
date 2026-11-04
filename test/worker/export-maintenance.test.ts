@@ -21,6 +21,11 @@ describe('entriesToCsv / listDuplicates', () => {
     expect(lines[0]).toBe('追加日,タグ,タイトル,概要,URL,DOI,年,出版国,出版社,ジャーナル,Impact Factor,カンファレンス,CORE Ranking,BibTeXキー,読了状態,メモ,引用状態');
     expect(lines[1]).toBe('2026-01-01,"A, B","Say ""hi""",,,,,,,,,,,,未読,\'=1+1,P: 引用する');
   });
+  it('also escapes formulas that start with a tab', async () => {
+    await seedEntry(env.DB, { title: 'T', note: '\t=1' }, '2026-01-01');
+    const csv = entriesToCsv(await loadEntries(env.DB), []);
+    expect(csv.split('\r\n')[1]).toContain(",'\t=1,");
+  });
   it('groups duplicates by title, doi and bibkey', async () => {
     const a = await seedEntry(env.DB, { title: 'Same', doi: '10.1/d', bibkey: 'k' });
     const b = await seedEntry(env.DB, { title: 'Same', doi: '10.1/d', bibkey: 'k2' });

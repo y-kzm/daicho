@@ -24,12 +24,30 @@ describe('createHttp', () => {
   it('postJson sends JSON with headers', async () => {
     const f = vi.fn(async (_u: string, init: RequestInit) => new Response(JSON.stringify(init.body), { status: 200 }));
     vi.stubGlobal('fetch', f);
-    await createHttp({}).postJson('https://e/x', { a: 1 }, { 'x-api-key': 'k' });
+    await createHttp({}).postJson('https://e.example/x', { a: 1 }, { 'x-api-key': 'k' });
     const init = f.mock.calls[0]![1] as RequestInit;
     expect(init.method).toBe('POST');
     expect(init.body).toBe('{"a":1}');
     expect((init.headers as Record<string, string>)['content-type']).toBe('application/json');
     expect((init.headers as Record<string, string>)['x-api-key']).toBe('k');
+  });
+
+  it('follows redirects only to public hosts and reads at most 5 MB', async () => {
+    const f = vi.fn(async (u: string, _init?: RequestInit) => u === 'https://a.example/'
+      ? new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest' } })
+      : u === 'https://b.example/'
+        ? new Response(null, { status: 301, headers: { location: '/next' } })
+        : new Response('x'.repeat(6_000_000), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const http = createHttp({});
+    expect(await http.get('https://a.example/')).toEqual({ status: 0, text: '' });
+    expect(f).toHaveBeenCalledTimes(1);
+    const r = await http.get('https://b.example/');
+    expect(f.mock.calls.at(-1)![0]).toBe('https://b.example/next');
+    expect(r.status).toBe(200);
+    expect(r.text.length).toBe(5_000_000);
+    expect(await http.get('http://127.0.0.1/')).toEqual({ status: 0, text: '' });
+    expect((f.mock.calls[0]![1] as RequestInit).redirect).toBe('manual');
   });
 
   it('sleep defaults to the real timer and can be injected for tests', async () => {

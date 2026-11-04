@@ -1,3 +1,5 @@
+import { isPublicUrl } from './public-url';
+
 export interface HttpResult {
   status: number;
   text: string;
@@ -27,13 +29,62 @@ export function parseJson<T>(text: string): T | null {
   }
 }
 
+const HOPS_MAX = 5;
+/** API の応答でも、これより大きいものは読まない (大きな応答で Worker のメモリと CPU を使い切らないように) */
+const BYTES_MAX = 5_000_000;
+
+/**
+ * 取得する。転送は自動では追わず、転送先も取得してよい宛先かを 1 回ずつ確かめる
+ * (論文のページや doi.org の転送先から、内部の宛先へ向けられないように)。取得できない場合は status 0
+ */
 async function run(url: string, init: RequestInit, timeoutMs: number): Promise<HttpResult> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let current = url;
+  let req = init;
   try {
-    const res = await fetch(url, { ...init, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
-    return { status: res.status, text: await res.text() };
+    for (let hop = 0; hop <= HOPS_MAX; hop++) {
+      if (!isPublicUrl(current)) return { status: 0, text: '' };
+      const res = await fetch(current, { ...req, redirect: 'manual', signal });
+      const to = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+      if (!to) return { status: res.status, text: await readLimited(res, BYTES_MAX) };
+      await res.body?.cancel().catch(() => undefined);
+      current = new URL(to, current).toString();
+      // 303 と、POST への 301/302 は、ブラウザと同じく GET で取り直す
+      if (res.status === 303 || ((res.status === 301 || res.status === 302) && req.method === 'POST')) {
+        req = { ...req, method: 'GET', body: undefined };
+      }
+    }
+    return { status: 0, text: '' };
   } catch {
     return { status: 0, text: '' };
   }
+}
+
+/** 本文を先頭の max バイトまで読む */
+export async function readLimited(res: Response, max: number): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, max);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < max) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      chunks.push(value);
+      size += value.length;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  const all = new Uint8Array(Math.min(size, max));
+  let at = 0;
+  for (const c of chunks) {
+    const part = c.subarray(0, Math.min(c.length, all.length - at));
+    all.set(part, at);
+    at += part.length;
+    if (at >= all.length) break;
+  }
+  return new TextDecoder().decode(all);
 }
 
 export function createHttp(opts: { mailto?: string; timeoutMs?: number; sleep?: (ms: number) => Promise<void> }): Http {

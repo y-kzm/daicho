@@ -12,7 +12,7 @@ export default defineWorkersConfig(async () => {
           wrangler: { configPath: './wrangler.toml' },
           miniflare: {
             bindings: { TEST_MIGRATIONS: migrations, GEMINI_API_KEY: 'test-gemini', ANTHROPIC_API_KEY: 'test-claude',
-              GOOGLE_CLIENT_ID: 'test-client-id', GOOGLE_CLIENT_SECRET: 'test-client-secret',
+              GOOGLE_CLIENT_ID: 'test-client-id', GOOGLE_CLIENT_SECRET: 'test-client-secret', ACCESS_VERIFY: 'off',
             },
           },
         },

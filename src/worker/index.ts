@@ -17,6 +17,7 @@ import projects from './routes/projects';
 import settings from './routes/settings';
 import tags from './routes/tags';
 import { sameOriginOnly } from './same-origin';
+import { securityHeaders } from './security-headers';
 import venues, { publicCalendar } from './venues/routes';
 
 export type App = Hono<{ Bindings: Env }>;
@@ -24,6 +25,8 @@ export type App = Hono<{ Bindings: Env }>;
 export function createApp(): App {
   const app: App = new Hono();
   const api: App = new Hono();
+
+  app.use('*', securityHeaders);
 
   api.use('*', accessGuard);
   api.use('*', sameOriginOnly);

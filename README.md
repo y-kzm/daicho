@@ -245,7 +245,7 @@ npm run check              # 型チェック + テスト
 
 普段の開発は `npm run dev:web` を主に使ってください。`npm run dev` は `dist/` を配信するだけなので、ソースを変更するたびに `npm run build` が必要です。
 
-ローカルで LLM を使うには `.dev.vars` に `GEMINI_API_KEY=...` を書きます (gitignore 済み)。
+ローカルで動かすには、`.dev.vars.example` を `.dev.vars` にコピーします (gitignore 済み)。`ACCESS_VERIFY=off` で、ローカルだけ Access の検証を外します。本番には設定しないでください。LLM を使う場合は、同じファイルに `GEMINI_API_KEY=...` を書きます。
 
 ## ライブラリ UX 版への更新
 

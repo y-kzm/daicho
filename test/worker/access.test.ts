@@ -124,8 +124,20 @@ describe('accessGuard on /api', () => {
   const guarded = { ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
   const get = (path: string, headers: Record<string, string>, e: unknown) => app.request('https://d.example' + path, { headers }, e as typeof env);
 
-  it('is off until it is configured', async () => {
+  it('refuses every request until it is configured, unless it is turned off for local development', async () => {
+    const bare = { ...env, ACCESS_VERIFY: undefined };
+    expect((await get('/api/health', {}, bare)).status).toBe(503);
+    expect((await get('/api/data', {}, { ...env, ACCESS_VERIFY: 'no' })).status).toBe(503);
     expect((await get('/api/health', {}, env)).status).toBe(200);
+  });
+
+  it('adds security headers to API and calendar responses', async () => {
+    for (const path of ['/api/health', `/cal/${'a'.repeat(48)}.ics`]) {
+      const res = await get(path, {}, env);
+      expect(res.headers.get('x-content-type-options'), path).toBe('nosniff');
+      expect(res.headers.get('content-security-policy'), path).toContain("frame-ancestors 'none'");
+      expect(res.headers.get('referrer-policy'), path).toBe('no-referrer');
+    }
   });
 
   it('lets only verified requests reach the API', async () => {

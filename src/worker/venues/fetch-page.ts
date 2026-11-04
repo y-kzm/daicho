@@ -1,5 +1,5 @@
-import { USER_AGENT } from '../services/http';
-import { isPublicUrl } from './site';
+import { readLimited, USER_AGENT } from '../services/http';
+import { isPublicUrl } from '../services/public-url';
 
 const HOPS_MAX = 3;
 const BYTES_MAX = 500_000;
@@ -39,30 +39,4 @@ export async function fetchPage(url: string, maxBytes = BYTES_MAX): Promise<Page
     return { status: res.status, text: res.status === 200 ? await readLimited(res, maxBytes) : '', url: current };
   }
   return { status: 0, text: '', url: current };
-}
-
-async function readLimited(res: Response, max: number): Promise<string> {
-  if (!res.body) return (await res.text()).slice(0, max);
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (size < max) {
-      const { done, value } = await reader.read();
-      if (done || !value) break;
-      chunks.push(value);
-      size += value.length;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  const all = new Uint8Array(Math.min(size, max));
-  let at = 0;
-  for (const c of chunks) {
-    const part = c.subarray(0, Math.min(c.length, all.length - at));
-    all.set(part, at);
-    at += part.length;
-    if (at >= all.length) break;
-  }
-  return new TextDecoder().decode(all);
 }

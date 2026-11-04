@@ -1,0 +1,5 @@
+# ローカルの開発用 (wrangler dev)。.dev.vars にコピーして使う。.dev.vars は Git に入れない。
+# Cloudflare Access の検証を外す。本番には絶対に設定しない
+ACCESS_VERIFY=off
+# LLM を使う場合だけ
+# GEMINI_API_KEY=

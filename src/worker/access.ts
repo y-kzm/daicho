@@ -98,7 +98,12 @@ export async function verifyAccessJwt(token: string, team: string, auds: readonl
 export const accessGuard: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const team = teamDomain(c.env.ACCESS_TEAM_DOMAIN);
   const auds = audiences(c.env.ACCESS_AUD);
-  if (!c.env.ACCESS_TEAM_DOMAIN && !c.env.ACCESS_AUD) return next();
+  if (!c.env.ACCESS_TEAM_DOMAIN && !c.env.ACCESS_AUD) {
+    // 検証の設定が無い場合は通さない (Access の設定を誤ったときに、データが誰でも読めるようにならないように)。
+    // ローカルの開発だけは、ACCESS_VERIFY=off で明示的に外せる
+    if (c.env.ACCESS_VERIFY === 'off') return next();
+    return c.json({ error: 'Cloudflare Access の検証が設定されていません。BUILD.md の 9-3 の手順で ACCESS_TEAM_DOMAIN と ACCESS_AUD を登録してください。' }, 503);
+  }
   // 設定が片方だけ、または形が違う場合は、通さない (検証していないのに、しているように見えるのを防ぐ)
   if (!team || !auds.length) return c.json({ error: 'Cloudflare Access の検証の設定が正しくありません。ACCESS_TEAM_DOMAIN と ACCESS_AUD を確認してください。' }, 503);
   const token = c.req.header(HEADER) ?? '';
