@@ -16,7 +16,7 @@ export interface CycleRow {
 export interface DeadlineTable { rows: CycleRow[]; kinds: TableKind[]; others: Cell[]; showLabel: boolean }
 
 /** 回を決める名前。表記のゆれ (Cycle 1 Deadline、cycle 1) をそろえる */
-const cycleKey = (label: string): string => label.toLowerCase().replace(/\b(deadline|submission|paper|abstract)s?\b/g, '').replace(/\s+/g, ' ').trim();
+export const cycleKey = (label: string): string => label.toLowerCase().replace(/\b(deadline|submission|paper|abstract)s?\b/g, '').replace(/\s+/g, ' ').trim();
 
 /**
  * 締切を、回 (ラベル) ごとに 1 行の表にする。

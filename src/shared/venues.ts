@@ -389,10 +389,14 @@ export function upcomingDeadlines(venues: readonly Venue[], now: Date): Upcoming
   return out.sort((a, b) => a.at.getTime() - b.at.getTime() || a.venue.id - b.venue.id || a.deadline.id - b.deadline.id);
 }
 
-/** 締切までの残り日数 (切り上げ)。過ぎていれば負の数 */
+/**
+ * 締切の日までの日数。見ている人の時刻での日付の差 (今日が締切なら 0、明日なら 1、過ぎた日は負の数)。
+ * 時間を切り上げて数えると、11/4 の昼に 11/10 の夜の締切が「あと 7 日」になり、日付の差より 1 日多く見えるため
+ */
 export function daysUntil(at: Date, now: Date): number {
-  // `|| 0` は -0 を 0 にするため
-  return Math.ceil((at.getTime() - now.getTime()) / 86400000) || 0;
+  const day = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // 夏時間の切り替えで 1 日が 23 時間や 25 時間になっても、日数がずれないように丸める。`|| 0` は -0 を 0 にするため
+  return Math.round((day(at) - day(now)) / 86400000) || 0;
 }
 
 /** 表示名。略称があれば略称、無ければ正式名 */

@@ -164,11 +164,15 @@ describe('upcomingDeadlines', () => {
   it('leaves out archived venues', () => {
     expect(upcomingDeadlines([{ ...v, archived: true }], now)).toEqual([]);
   });
-  it('counts the days left, rounding up', () => {
-    expect(daysUntil(new Date('2026-05-01T00:00:01Z'), now)).toBe(1);
-    expect(daysUntil(new Date('2026-05-03T00:00:00Z'), now)).toBe(2);
-    expect(daysUntil(new Date('2026-04-30T12:00:00Z'), now)).toBe(0);
-    expect(daysUntil(new Date('2026-04-29T00:00:00Z'), now)).toBe(-2);
+  it('counts the days by the date, in the local time', () => {
+    // 時刻はその地域の時刻で作る (テストを動かす地域によって結果が変わらないように)
+    const noon = new Date(2026, 10, 4, 14, 31);
+    expect(daysUntil(new Date(2026, 10, 10, 20, 59), noon)).toBe(6);
+    expect(daysUntil(new Date(2026, 10, 4, 23, 59), noon)).toBe(0);
+    expect(daysUntil(new Date(2026, 10, 5, 0, 1), noon)).toBe(1);
+    expect(daysUntil(new Date(2026, 10, 2, 23, 0), noon)).toBe(-2);
+    // 年をまたぐ場合と、月末
+    expect(daysUntil(new Date(2027, 0, 1, 9, 0), new Date(2026, 11, 31, 23, 0))).toBe(1);
   });
 });
 

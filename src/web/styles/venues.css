@@ -347,3 +347,11 @@ a.vn-pl-title:hover { text-decoration: underline; }
   .vn-ellip { text-align: left; }
 }
 @media (max-width: 900px) { .vn-ellip { text-align: left; } }
+
+/* これからの締切: 同じ回の締切を 1 行に並べる */
+.vn-due-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.vn-due-step { white-space: nowrap; }
+.vn-due-k { margin-right: 6px; color: var(--ink-3); }
+.vn-due-later { margin-left: 6px; color: var(--ink-3); }
+.vn-due-when .vn-due-orig { margin-left: 0; }
+.vn-due-label { display: inline-block; max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
