@@ -15,7 +15,7 @@ export const venuesApi = {
   saveProgram: (editionId: number, papers: ProgramPaper[]) =>
     call<EditionProgram & VenueData>('PUT', `/venues/editions/${editionId}/program`, { source: 'crossref', papers }, LONG_MS),
   fetchProgram: (editionId: number, url: string, provider: LlmProvider) =>
-    call<EditionProgram & VenueData>('POST', `/venues/editions/${editionId}/program/fetch`, { url, provider }, LONG_MS),
+    call<EditionProgram & VenueData & { pageUrl: string }>('POST', `/venues/editions/${editionId}/program/fetch`, { url, provider }, LONG_MS),
   setIssues: (id: number, issues: JournalIssue[]) => call<VenueData>('PUT', `/venues/${id}/issues`, { issues }),
   remove: (id: number) => call<VenueData>('DELETE', `/venues/${id}`),
   addEdition: (venueId: number, e: EditionInput) => call<VenueData & { id: number }>('POST', `/venues/${venueId}/editions`, e),

@@ -11,7 +11,7 @@ import { isPublicUrl } from './site';
 /** プログラムのページは長いので、ふつうのページより多く読む */
 const PROGRAM_BYTES = 3_000_000;
 /** AI に渡す本文の長さの上限 */
-const AI_TEXT_MAX = 60_000;
+const AI_TEXT_MAX = 120_000;
 const AI_PAPERS_MAX = 250;
 /** 1 回の AI の応答で読み取れる量に収まるように、本文はこの長さまでにする */
 const AI_HTML_MAX = 1_500_000;
@@ -83,6 +83,32 @@ export function parseTruncatedArray(text: string): unknown {
   }
 }
 
+/** URL の道のりが、プログラムや採録論文のページらしいか */
+const looksLikeProgram = (url: string): boolean => /program|accepted|papers|schedule|proceedings/i.test(new URL(url).pathname);
+
+/**
+ * トップページを入れた場合に、同じサイトのプログラムか採録論文のページへのリンクを探す。
+ * 採録論文 (Accepted Papers) を優先し、次にプログラム。見つからなければ null
+ */
+export function findProgramLink(html: string, pageUrl: string): string | null {
+  const base = new URL(pageUrl);
+  const found: { url: string; rank: number }[] = [];
+  for (const m of html.matchAll(/<a\b[^>]{0,300}?href="([^"#]{1,300})(?:#[^"]{0,100})?"[^>]{0,300}>([\s\S]{0,200}?)<\/a>/gi)) {
+    const text = m[2]!.replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    let url: URL;
+    try { url = new URL(m[1]!.replace(/&amp;/g, '&'), base); } catch { continue; }
+    if (url.host !== base.host || !/^https?:$/.test(url.protocol)) continue;
+    if (/committee|call for|cfp|submi|workshop|tutorial|keynote|travel|registration|student|artifact|instruction|guideline|information/.test(text)) continue;
+    // リンクの文言がそのものの場合だけを数える (「採録論文の成果物の審査について」のような案内を選ばないように)
+    const rank = /^(list of )?accepted (research |regular |main )?(papers|paper list|papers list)$/.test(text) ? 3
+      : /^(main |technical |conference |full )?program(me)?$|^program schedule$|^schedule$/.test(text) ? 2
+      : /\bprogram\b|\bpapers\b/.test(text) && /program|accept|paper/i.test(url.pathname) ? 1 : 0;
+    if (rank) found.push({ url: url.toString(), rank });
+  }
+  found.sort((a, b) => b.rank - a.rank);
+  return found[0]?.url ?? null;
+}
+
 export function parseAiProgram(raw: unknown): ProgramPaper[] {
   const out: ProgramPaper[] = [];
   for (const v of Array.isArray(raw) ? raw.slice(0, AI_PAPERS_MAX) : []) {
@@ -99,20 +125,28 @@ export function parseAiProgram(raw: unknown): ProgramPaper[] {
  */
 export async function fetchProgram(
   http: Http, env: Env, provider: LlmProvider | undefined, target: { title: string; pageUrl: string },
-): Promise<{ source: ProgramSource; papers: ProgramPaper[] }> {
+): Promise<{ source: ProgramSource; papers: ProgramPaper[]; pageUrl: string }> {
   const usenix = usenixProgramUrl(target.pageUrl);
   const url = usenix ?? target.pageUrl;
   if (!isPublicUrl(url)) throw new AppError('この URL は取得できません。');
-  const page = await fetchPage(url, PROGRAM_BYTES);
+  let page = await fetchPage(url, PROGRAM_BYTES);
   if (page.status !== 200 || !page.text.trim()) throw new AppError('ページを取得できませんでした。URL を確認してください。', 502);
+  // トップページの場合は、プログラムか採録論文のページへのリンクを 1 回だけたどる
+  if (!usenix && !looksLikeProgram(page.url)) {
+    const link = findProgramLink(page.text, page.url);
+    if (link && isPublicUrl(link)) {
+      const next = await fetchPage(link, PROGRAM_BYTES);
+      if (next.status === 200 && next.text.trim()) page = next;
+    }
+  }
   if (usenix) {
     const papers = parseUsenix(page.text);
-    if (papers.length) return { source: 'usenix', papers };
+    if (papers.length) return { source: 'usenix', papers, pageUrl: page.url };
   }
   const text = htmlToText(page.text, AI_HTML_MAX).slice(0, AI_TEXT_MAX);
   if (text.length < 40) throw new AppError('ページから本文を読み取れませんでした。画面の表示に JavaScript が必要なサイトかもしれません。', 422);
   const answer = await llmGenerate(http, env, provider, programPrompt(target.title, text), 16000);
   const papers = parseAiProgram(parseTruncatedArray(answer));
-  if (!papers.length) throw new AppError('ページから発表の一覧を読み取れませんでした。採録論文やプログラムのページの URL を入れてください。', 422);
-  return { source: 'ai', papers };
+  if (!papers.length) throw new AppError(`ページ (${page.url}) から発表の一覧を読み取れませんでした。採録論文 (Accepted Papers) かプログラムのページの URL を入れてください。`, 422);
+  return { source: 'ai', papers, pageUrl: page.url };
 }

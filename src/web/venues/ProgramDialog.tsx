@@ -69,7 +69,8 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
     apply(r);
     setProgram(r);
     setRedo(false);
-    toast(`${r.papers.length} 本を取得しました`);
+    // トップページから別のページをたどった場合は、どこから読んだかを伝える
+    toast(r.pageUrl && r.pageUrl !== url.trim() ? `${r.papers.length} 本を取得しました (${r.pageUrl} から)` : `${r.papers.length} 本を取得しました`);
   });
 
   const empty = program !== null && !program.papers.length;
@@ -113,7 +114,7 @@ function Body({ target, onClose }: { target: ProgramTarget; onClose: () => void 
             <p className="vn-dialog-note">
               {isUsenix(url)
                 ? 'USENIX の会議は、サイトのプログラムのページから読み取ります。'
-                : 'プログラムか採録論文 (Accepted Papers) のページを AI で読み取ります。登録済みの LLM の API キーを使います。とても長いページは、前の部分 (最大 250 本) だけを読みます。'}
+                : 'プログラムか採録論文 (Accepted Papers) のページを AI で読み取ります。トップページを入れた場合は、そのページにあるプログラムへのリンクをたどります。登録済みの LLM の API キーを使います。とても長いページは、前の部分 (最大 250 本) だけを読みます。'}
             </p>
             <div className="vn-pg-pick">
               <input type="url" aria-label="プログラムのページの URL" placeholder="https://" value={url} onChange={(ev) => setUrl(ev.target.value)} />

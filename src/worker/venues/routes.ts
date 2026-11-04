@@ -147,7 +147,7 @@ venues.post('/editions/:id/program/fetch', async (c) => {
   const provider = str(body.provider) === 'claude' ? 'claude' : 'gemini';
   const r = await fetchProgram(httpFor(c.env), c.env, provider, { title: editionTitle(venue, edition), pageUrl });
   await setProgram(c.env.DB, edition.id, r.source, parsePrograms(r.papers), todayJst());
-  return c.json({ ...(await getProgram(c.env.DB, edition.id)), ...(await data(c.env.DB)) });
+  return c.json({ ...(await getProgram(c.env.DB, edition.id)), ...(await data(c.env.DB)), pageUrl: r.pageUrl });
 });
 
 // サイトから日程の候補を読み取る (保存はしない)

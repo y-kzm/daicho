@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditionProgram, VenueData } from '../../src/shared/venues';
-import { parseAiProgram, parseTruncatedArray, parseUsenix, usenixProgramUrl } from '../../src/worker/venues/program';
+import { findProgramLink, parseAiProgram, parseTruncatedArray, parseUsenix, usenixProgramUrl } from '../../src/worker/venues/program';
 import { mockFetch } from './fetch-mock';
 import { call, type ErrorBody } from './request';
 
@@ -36,6 +36,21 @@ describe('USENIX program', () => {
       parseUsenix(html);
       expect(Date.now() - t0).toBeLessThan(1500);
     }
+  });
+});
+
+describe('findProgramLink', () => {
+  const top = `<nav><a href="submit/papers.php">Call for Papers: MICRO 2026</a><a href="#">Program</a>
+    <a href="program/">Main Program</a><a href="program/workshops-new.php">Workshops &amp; Tutorials</a>
+    <a href="committees/pc.php">Program Committee</a><a href="submit/artifacts.php">Information on Artifact Evaluation for Accepted Papers</a><a href="https://other.example/program">Program</a></nav>`;
+  it('follows the main program on the same site', () => {
+    expect(findProgramLink(top, 'https://microarch.org/micro59/')).toBe('https://microarch.org/micro59/program/');
+  });
+  it('prefers the accepted papers list and ignores other sites', () => {
+    const html = top + '<a href="/micro59/accepted.html">Accepted Papers</a>';
+    expect(findProgramLink(html, 'https://microarch.org/micro59/')).toBe('https://microarch.org/micro59/accepted.html');
+    expect(findProgramLink('<a href="https://evil.example/program">Program</a><a href="javascript:alert(1)">Program</a>', 'https://a.example/')).toBeNull();
+    expect(findProgramLink('', 'https://a.example/')).toBeNull();
   });
 });
 
@@ -125,6 +140,20 @@ describe('program routes', () => {
     expect(r.json.venues[0]!.editions[0]!.programCount).toBe(650);
     const again = await call<EditionProgram>('PUT', `/api/venues/editions/${eid}/program`, { source: 'crossref', papers: papers.slice(0, 3) });
     expect(again.json.papers.map((p) => p.title)).toEqual(['Paper 0', 'Paper 1', 'Paper 2']);
+  });
+
+  it('follows the program link from a top page', async () => {
+    const { eid } = await seed('https://conf.example/2026/');
+    const calls = mockFetch([
+      { match: 'conf.example/2026/program/', body: '<h1>Main Program</h1><p>Session 1</p><p>Paper One</p><p>Paper Two</p>' },
+      { match: 'conf.example/2026/', body: '<a href="program/">Main Program</a><a href="cfp.html">Call for Papers</a>' },
+      { match: 'api.anthropic.com', body: { content: [{ type: 'text', text: '[{"title":"Paper One","authors":""},{"title":"Paper Two","authors":""}]' }] } },
+    ]);
+    const r = await call<EditionProgram & { pageUrl: string }>('POST', `/api/venues/editions/${eid}/program/fetch`, { provider: 'claude' });
+    expect(r.status).toBe(200);
+    expect(r.json.pageUrl).toBe('https://conf.example/2026/program/');
+    expect(r.json.papers).toHaveLength(2);
+    expect(calls.filter((u) => u.includes('conf.example'))).toEqual(['https://conf.example/2026/', 'https://conf.example/2026/program/']);
   });
 
   it('deletes the program with its edition', async () => {
