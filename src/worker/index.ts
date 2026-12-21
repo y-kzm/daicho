@@ -12,6 +12,7 @@ import exportRoute from './routes/export';
 import filters from './routes/filters';
 import llm from './routes/llm';
 import maintenance from './routes/maintenance';
+import mcp from './routes/mcp';
 import metadata from './routes/metadata';
 import projects from './routes/projects';
 import settings from './routes/settings';
@@ -46,6 +47,9 @@ export function createApp(): App {
   api.route('/venues', venues);
   api.route('/settings', settings);
   app.route('/api', api);
+  // 仮の MCP の入口。/api と同じく、Access の認証を Worker でも確かめる
+  app.use('/mcp', accessGuard, sameOriginOnly);
+  app.route('/mcp', mcp);
   // カレンダーの購読用。Google カレンダーがログインなしで取りに来るので /api の外に置く
   app.get('/cal/:file', publicCalendar);
 
