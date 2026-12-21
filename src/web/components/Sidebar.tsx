@@ -31,6 +31,7 @@ export function Sidebar({ route }: { route: Route }) {
   const [adding, setAdding] = useState<'project' | 'tag' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [allTags, setAllTags] = useState(false);
+  const [dragTag, setDragTag] = useState<string | null>(null);
   // 追加したプロジェクトとタグを見せるために、その区分を開く
   const [revealProjects, setRevealProjects] = useState(0);
   const [revealTags, setRevealTags] = useState(0);
@@ -175,7 +176,13 @@ export function Sidebar({ route }: { route: Route }) {
           <SideItem key={t} label={t} count={tagCount.get(t) ?? 0} on={isOn({ kind: 'tag', name: t })}
             onClick={() => go({ kind: 'tag', name: t })}
             onRename={inProject ? undefined : (n) => a.renameTag(t, n)}
-            menu={inProject ? [] : [...upDown(i, data.tags.length, (d) => a.moveTag(t, d)), { label: '削除', danger: true, onSelect: () => a.deleteTag(t) }]} />
+            menu={inProject ? [] : [...upDown(i, data.tags.length, (d) => a.moveTag(t, d)), { label: '削除', danger: true, onSelect: () => a.deleteTag(t) }]}
+            drag={inProject ? undefined : {
+              dragging: dragTag !== null,
+              onStart: () => setDragTag(t),
+              onEnd: () => setDragTag(null),
+              onDrop: (after) => { if (dragTag) a.placeTag(dragTag, t, after); setDragTag(null); },
+            }} />
         );
       })}
       {tags.length > TAGS_SHOWN && (

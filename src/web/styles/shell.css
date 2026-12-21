@@ -42,6 +42,15 @@ aside#sidebar h3 {
 .side-item .lbl { flex: 1; display: flex; align-items: center; overflow: hidden; }
 .side-item .lbl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.side-row.can-drag .side-item { cursor: grab; }
+.side-row.dragging { opacity: .4; }
+/* 落とす位置: 行の上端か下端に線を引く */
+.side-row.drop-before::before, .side-row.drop-after::after {
+  content: ''; position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 1px; background: var(--ink); pointer-events: none;
+}
+.side-row.drop-before::before { top: -1px; }
+.side-row.drop-after::after { bottom: 0; }
+
 .side-row .popover { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); opacity: 0; }
 .side-row:hover .popover, .side-row .popover:focus-within { opacity: 1; }
 /* transform が重なり順の枠を作るので、開いている間は枠ごと後続の行より前に出す。

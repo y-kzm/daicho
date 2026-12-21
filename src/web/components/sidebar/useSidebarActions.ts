@@ -1,6 +1,6 @@
 import type { Project, SavedFilter } from '../../../shared/types';
 import { api } from '../../api';
-import { moveItem, moveWithinGroup, sortByOrder } from '../../lib/order';
+import { moveItem, moveWithinGroup, placeItem, sortByOrder } from '../../lib/order';
 import { navigate, scopeOf, useRoute } from '../../lib/router';
 import { useAppData } from '../../state/AppDataContext';
 import { useDialogs } from '../../state/DialogContext';
@@ -40,6 +40,12 @@ export function useSidebarActions() {
     }, '変更しました'),
     moveTag: (name: string, delta: -1 | 1) =>
       act(async () => applyData(await api.reorderTags(moveItem(data.tags, data.tags.indexOf(name), delta)))),
+    /** ドラッグで name を target の前 (after なら後ろ) へ動かす */
+    placeTag: (name: string, target: string, after: boolean) => {
+      const next = placeItem(data.tags, name, target, after);
+      if (next.join('\n') === data.tags.join('\n')) return;
+      act(async () => applyData(await api.reorderTags(next)));
+    },
     deleteTag: (name: string) =>
       confirmDelete('タグを削除', `タグ「${name}」を削除します。${tagCount(name)} 件の論文からも外れます。`,
         async () => applyData(await api.deleteTag(name))),

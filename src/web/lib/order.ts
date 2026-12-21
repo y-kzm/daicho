@@ -9,6 +9,17 @@ export function moveItem<T>(list: readonly T[], index: number, delta: -1 | 1): T
 }
 
 /**
+ * item を target の前 (after なら後ろ) へ動かした新しい配列 (ドラッグでの並べ替え)。
+ * どちらかが無いか、同じ要素なら元と同じ並びのコピー。
+ */
+export function placeItem<T>(list: readonly T[], item: T, target: T, after: boolean): T[] {
+  if (item === target || !list.includes(item) || !list.includes(target)) return [...list];
+  const next = list.filter((x) => x !== item);
+  next.splice(next.indexOf(target) + (after ? 1 : 0), 0, item);
+  return next;
+}
+
+/**
  * 全体の並び all のうち、表示グループ group (例: アーカイブされていないプロジェクト) の中で
  * id を隣と入れ替えた全体の並びを返す。グループ外の要素の位置は変えない。
  */

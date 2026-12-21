@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveItem, moveWithinGroup, sortByOrder } from '../../src/web/lib/order';
+import { moveItem, moveWithinGroup, placeItem, sortByOrder } from '../../src/web/lib/order';
 
 describe('order helpers', () => {
   it('moveItem moves one step and never mutates', () => {
@@ -9,6 +9,16 @@ describe('order helpers', () => {
     expect(moveItem(src, 0, -1)).toEqual(['a', 'b', 'c']);
     expect(moveItem(src, 5, 1)).toEqual(['a', 'b', 'c']);
     expect(src).toEqual(['a', 'b', 'c']);
+  });
+  it('placeItem drops an item before or after the target and never mutates', () => {
+    const src = ['a', 'b', 'c', 'd'];
+    expect(placeItem(src, 'a', 'c', false)).toEqual(['b', 'a', 'c', 'd']);
+    expect(placeItem(src, 'a', 'c', true)).toEqual(['b', 'c', 'a', 'd']);
+    expect(placeItem(src, 'd', 'a', false)).toEqual(['d', 'a', 'b', 'c']);
+    expect(placeItem(src, 'b', 'd', true)).toEqual(['a', 'c', 'd', 'b']);
+    expect(placeItem(src, 'b', 'b', true)).toEqual(src);
+    expect(placeItem(src, 'x', 'a', false)).toEqual(src);
+    expect(src).toEqual(['a', 'b', 'c', 'd']);
   });
   it('moveWithinGroup swaps with the neighbour inside the group only', () => {
     // 2 はアーカイブ済みでグループ外
