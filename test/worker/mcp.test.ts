@@ -40,7 +40,7 @@ describe('MCP protocol', () => {
     expect(String(init.result?.instructions)).toContain('daicho_add_tags');
     const list = await rpc('tools/list');
     expect((list.result?.tools as { name: string }[]).map((t) => t.name)).toEqual([
-      'daicho_list_tags', 'daicho_list_projects', 'daicho_search_entries', 'daicho_get_entries', 'daicho_add_tags', 'daicho_add_to_project', 'daicho_update_project',
+      'daicho_list_tags', 'daicho_list_projects', 'daicho_search_entries', 'daicho_get_entries', 'daicho_add_tags', 'daicho_add_to_project', 'daicho_create_tags', 'daicho_update_project',
     ]);
   });
 
@@ -240,5 +240,29 @@ describe('daicho_update_project safeguards', () => {
     expect(await toolError('daicho_update_project', { project_id: p, name: '  ', note: 'x' })).toContain('name は空');
     const out = await tool<{ project: { note: string } }>('daicho_update_project', { project_id: p, note: '  indented\n' });
     expect(out.project.note).toBe('  indented\n');
+  });
+});
+
+describe('daicho_create_tags', () => {
+  it('creates new tags at the end and reports existing ones untouched', async () => {
+    await seedTags('A', 'B');
+    const out = await tool<{ created: string[]; existing: string[]; tags: string[] }>('daicho_create_tags', { names: [' C ', 'A', 'C', 'D'] });
+    expect(out.created).toEqual(['C', 'D']);
+    expect(out.existing).toEqual(['A']);
+    expect(out.tags).toEqual(['A', 'B', 'C', 'D']);
+    const e = await seedEntry(env.DB, { title: 'X' });
+    await tool('daicho_add_tags', { items: [{ entry_id: e, tags: ['D'] }] });
+    expect(await entryTags(e)).toEqual(['D']);
+  });
+
+  it('rejects bad names without creating anything', async () => {
+    await seedTags('A');
+    expect(await toolError('daicho_create_tags', { names: ['ok', 'a,b'] })).toContain('カンマ');
+    expect(await toolError('daicho_create_tags', { names: ['  '] })).toContain('タグ名');
+    expect(await toolError('daicho_create_tags', { names: ['x'.repeat(51)] })).toContain('50');
+    expect(await toolError('daicho_create_tags', { names: [] })).toContain('names');
+    expect(await toolError('daicho_create_tags', { names: Array.from({ length: 11 }, (_, i) => `t${i}`) })).toContain('10');
+    const r = await env.DB.prepare('SELECT name FROM tags').all<{ name: string }>();
+    expect(r.results.map((x) => x.name)).toEqual(['A']);
   });
 });

@@ -52,7 +52,7 @@ const addTags: ToolDef = {
   name: 'daicho_add_tags',
   title: 'タグを付ける',
   description:
-    `文献にタグを足します。すでに付いているタグはそのまま残し、外すことはしません。使えるのは登録済みのタグだけで、知らないタグは付けずに unknown_tags で返します (新しいタグは作りません)。1 回に ${WRITE_ITEMS_MAX} 件まで。`,
+    `文献にタグを足します。すでに付いているタグはそのまま残し、外すことはしません。使えるのは登録済みのタグだけで、知らないタグは付けずに unknown_tags で返します (このツールはタグを作りません。作るには daicho_create_tags)。1 回に ${WRITE_ITEMS_MAX} 件まで。`,
   inputSchema: {
     type: 'object',
     properties: {

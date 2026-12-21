@@ -4,18 +4,19 @@ import { AppError } from '../errors';
 import { asArgs, ToolInputError } from '../mcp/args';
 import { PROJECT_TOOLS } from '../mcp/project-tools';
 import { READ_TOOLS } from '../mcp/read-tools';
+import { TAG_TOOLS } from '../mcp/tag-tools';
 import type { ToolDef } from '../mcp/types';
 import { WRITE_TOOLS } from '../mcp/write-tools';
 
 /**
  * Daicho の MCP サーバー (Streamable HTTP、状態なし、JSON 応答)。
  * 認証は Cloudflare Access の Managed OAuth と、Worker の accessGuard で行う。
- * 読み取りのツール、足すだけの書き込みのツール (タグ、プロジェクト)、プロジェクトの名前とメモを変えるツールを持つ。
+ * 読み取りのツール、足すだけの書き込みのツール (タグ、プロジェクト)、タグを作るツール、プロジェクトの名前とメモを変えるツールを持つ。
  */
 
 const DEFAULT_PROTOCOL = '2025-06-18';
-const SERVER_VERSION = '0.2.0';
-const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS, ...PROJECT_TOOLS];
+const SERVER_VERSION = '0.3.0';
+const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS, ...TAG_TOOLS, ...PROJECT_TOOLS];
 const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
 const INSTRUCTIONS = [
@@ -24,10 +25,10 @@ const INSTRUCTIONS = [
   '1. daicho_list_tags と daicho_list_projects で、使えるタグと各プロジェクトのメモ (集めたい文献の説明) を読む。',
   '2. daicho_search_entries の untagged、no_project、not_in_project_id、added_since で、未整理の文献を探す。判断に要約が足りなければ daicho_get_entries で全項目を読む。',
   '3. 根拠のあるものだけを daicho_add_tags と daicho_add_to_project で足す。迷うものは足さずに、ユーザーに候補として示す。',
-  'タグは登録済みのものだけを使う (新しいタグは作れない)。プロジェクトに入れるときの状態は、特に理由がなければ既定の「気になる」にする。',
-  'このサーバーからは、タグを外す、プロジェクトから外す、状態を変える、文献を消すことはできない。必要なら Daicho の画面で行うようユーザーに伝える。',
+  'タグはなるべく登録済みのものを使う。合うタグが無いときは、タグ名と付ける文献を示してユーザーの了承を得てから daicho_create_tags で作り、daicho_add_tags で付ける。似た名前のタグを増やさない。プロジェクトに入れるときの状態は、特に理由がなければ既定の「気になる」にする。',
+  'このサーバーからは、タグを外す、タグを消す・名前を変える・並べ替える、プロジェクトから外す、状態を変える、文献を消すことはできない。必要なら Daicho の画面で行うようユーザーに伝える。',
   'プロジェクトのメモが空だと振り分けの根拠が無い。ユーザーから研究の内容を聞き、daicho_update_project でメモに書いてから振り分ける。名前やメモを変えるときは、変更の内容を示してユーザーの了承を得る。メモは置き換えなので、書く前に今のメモを読み、読んだメモを expected_note に渡す。',
-  '書き込んだあとは、何件にどのタグやプロジェクトを足したか、どのプロジェクトの名前やメモを変えたかをユーザーに報告する。',
+  '書き込んだあとは、どのタグを作ったか、何件にどのタグやプロジェクトを足したか、どのプロジェクトの名前やメモを変えたかをユーザーに報告する。',
 ].join('\n');
 
 const toolList = TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
