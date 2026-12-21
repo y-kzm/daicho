@@ -23,6 +23,7 @@ PDF を Google Drive に保存する設定 (任意、[手順 8](#8-pdf-を-googl
 | 7 | データ移行 (任意) | Cloudflare または ターミナル |
 | 8 | PDF を Google Drive に保存する (任意) | Google Cloud / Cloudflare |
 | 9 | 会議の締切を Google カレンダーに出す (任意) | Cloudflare / Google カレンダー |
+| 10 | Claude から MCP で操作する (任意、確認中) | Cloudflare / Claude |
 
 **順番を守る理由:** 手順 4 の直後は、アプリが誰でも開ける状態です。この時点では DB が空で API キーも未登録なので、露出するものはありません。API キーとデータは、手順 5 で Access を有効にしてから入れます。
 
@@ -421,6 +422,68 @@ Access の設定を誤っても API が開かないように、Worker 自身に�
 - Crossref には、Impact Factor と査読期間はありません。追加したあとに入力します。
 - 和文誌は Crossref にも J-STAGE にも無いため、最近の号は出ません。論文誌のサイトで確認してください。
 
+## 10. Claude から MCP で操作する (任意、確認中)
+
+Claude Code や claude.ai から、Daicho を MCP サーバーとして呼び出します。
+
+> **この節は確認中です。** Access の設定 (手順 10-1) が効くことは確かめました。Claude からの接続は、まだ確かめていません。今の `/mcp` は接続を確かめるための仮のもので、使えるツールは、タグの一覧を返す `daicho_list_tags` の 1 つだけです。タグ付けやプロジェクトへの追加は、まだできません。
+
+### 仕組みと安全性
+
+| 項目 | 内容 |
+|---|---|
+| 入口 | `https://<あなたのドメイン>/mcp` |
+| 方式 | Streamable HTTP。Worker は状態を持たず、JSON で応答する |
+| ログイン | Cloudflare Access の Managed OAuth。Claude が接続すると、ブラウザで Access のログイン画面が開く |
+| 使える人 | Daicho 本体の Access のポリシーで許可した人だけ (手順 5) |
+| Worker の検証 | `/api/` と同じく、Access が付ける署名を検証する (手順 9-3) |
+
+`/mcp` は Access の保護の中にあります。手順 9-1 の `cal/*` と違い、保護から外す設定はしません。MCP のためのログインは Access が受け持つので、Worker に OAuth のコードや鍵は増えません。
+
+### 10-1. Access で Managed OAuth を有効にする
+
+先に手順 9-3 を済ませてください。済ませていない場合、`/mcp` は 503 を返します。
+
+1. Zero Trust → **Access controls** → **Applications** → Daicho 本体のアプリケーション (`cal/*` ではないほう) の **Edit** を開く
+2. **Advanced settings** で **Managed OAuth** をオンにする
+3. 次の値を入れて保存する
+
+| 欄 | 入れる値 |
+|---|---|
+| Allowed redirect URIs | `https://claude.ai/api/mcp/auth_callback` と `https://claude.com/api/mcp/auth_callback` |
+| Allow localhost clients | オン (Claude Code が使う) |
+
+**確認:** ターミナルで次を実行します。
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://<あなたのドメイン>/.well-known/oauth-authorization-server
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<あなたのドメイン>/mcp
+```
+
+| 結果 | 意味 |
+|---|---|
+| 1 つ目が `200`、2 つ目が `401` | 問題なし。ログインしていない要求は、Access が断っている |
+| 1 つ目が `302` | Managed OAuth がオンになっていない |
+| 2 つ目が `200` | `/mcp` が保護から外れている。Access のアプリケーションの設定を見直す |
+
+### 10-2. Claude Code に登録する
+
+```bash
+claude mcp add --transport http daicho https://<あなたのドメイン>/mcp
+```
+
+Claude Code で `/mcp` を開き、`daicho` を選んで認証します。ブラウザで Access のログイン画面が開きます。
+
+### 10-3. claude.ai に登録する
+
+claude.ai の **設定** → **コネクタ** → **カスタムコネクタを追加** に、`https://<あなたのドメイン>/mcp` を入れます。
+
+### 知っておくこと
+
+- Managed OAuth をオンにすると、ブラウザ以外からの要求に対する Access の応答が変わります。ログインしていない場合、ログイン画面への `302` ではなく `401` が返ります。手順 9-1 の確認では、`401` も「問題なし」に数えてください。ブラウザでのログインは変わりません。
+- やめるには、Managed OAuth をオフにします。Claude からはつながらなくなり、Daicho の画面はそのまま使えます。
+- Claude に渡るのは、ツールが返した内容だけです。今のツールが返すのは、タグの名前の一覧です。
+
 ---
 
 ## 日常の運用
@@ -479,6 +542,7 @@ GitHub の Web 画面でファイルを編集してコミットした場合も�
 - [ ] Google の同意画面で追加したスコープは `drive.file` だけである
 - [ ] Access の保護から外したのは `cal/*` だけで、シークレットウィンドウでトップページと `/api/venues` にログイン画面が出る
 - [ ] `/cal/` を保護から外した場合、`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` を登録している (手順 9-3)
+- [ ] MCP を使う場合、ログインせずに `/mcp` へ POST すると `401` が返る (手順 10-1)
 - [ ] リポジトリを Public にする場合、`wrangler.toml` の `CONTACT_MAILTO` に公開したくないアドレスを書いていない
 
 ## ローカルで開発する場合 (参考)
