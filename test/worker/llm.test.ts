@@ -75,9 +75,9 @@ describe('claudeGenerate', () => {
 
 describe('geminiGenerate', () => {
   it('drops thinkingConfig on 400 and retries; falls back to the second model on 503', async () => {
-    const calls: { url: string; body: string }[] = [];
+    const calls: { url: string; body: string; key: string | null }[] = [];
     vi.stubGlobal('fetch', vi.fn(async (u: string, init: RequestInit) => {
-      calls.push({ url: u, body: String(init.body) });
+      calls.push({ url: u, body: String(init.body), key: new Headers(init.headers).get('x-goog-api-key') });
       if (calls.length === 1) return new Response('bad', { status: 400 });
       if (calls.length === 2) return new Response('busy', { status: 503 });
       if (calls.length === 3) return new Response('busy', { status: 503 });
@@ -88,6 +88,7 @@ describe('geminiGenerate', () => {
     expect(calls[0]!.body).toContain('thinkingConfig');
     expect(calls[1]!.body).not.toContain('thinkingConfig');
     expect(calls[4]!.url).toContain('gemini-flash-lite-latest');
+    expect(calls.every((c) => c.key === 'k' && !c.url.includes('key='))).toBe(true);
   });
   it('requires the key', async () => {
     await expect(geminiGenerate(http, '', 'p')).rejects.toThrow('GEMINI_API_KEY が未設定です');

@@ -58,6 +58,8 @@ describe('MCP protocol', () => {
   it('refuses requests when Access verification is not configured', async () => {
     const res = await createApp().request('/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }, { ...env, ACCESS_VERIFY: undefined });
     expect(res.status).toBe(503);
+    const sub = await createApp().request('/mcp/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }, { ...env, ACCESS_VERIFY: undefined });
+    expect(sub.status).toBe(503);
   });
 });
 

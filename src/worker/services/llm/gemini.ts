@@ -22,8 +22,10 @@ export async function geminiGenerate(http: Http, apiKey: string | undefined, pro
     };
     for (let attempt = 0; attempt < 3; attempt++) {
       res = await http.postJson(
-        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
+        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
         payload,
+        // キーは URL ではなくヘッダで渡す (URL はログやリダイレクト先に残りやすい)
+        { 'x-goog-api-key': apiKey },
       );
       if (res.status === 200) break outer;
       if (res.status === 400 && payload.generationConfig.thinkingConfig) { delete payload.generationConfig.thinkingConfig; continue; }

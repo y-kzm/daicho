@@ -47,8 +47,10 @@ export function createApp(): App {
   api.route('/venues', venues);
   api.route('/settings', settings);
   app.route('/api', api);
-  // 仮の MCP の入口。/api と同じく、Access の認証を Worker でも確かめる
+  // MCP の入口。/api と同じく、Access の認証を Worker でも確かめる。
+  // 将来 /mcp の下に道を足しても認証を外さないよう、配下にも掛けておく
   app.use('/mcp', accessGuard, sameOriginOnly);
+  app.use('/mcp/*', accessGuard, sameOriginOnly);
   app.route('/mcp', mcp);
   // カレンダーの購読用。Google カレンダーがログインなしで取りに来るので /api の外に置く
   app.get('/cal/:file', publicCalendar);
