@@ -223,3 +223,22 @@ describe('daicho_update_project', () => {
     expect(await toolError('daicho_update_project', { project_id: p, note: 'x'.repeat(4001) })).toContain('4000');
   });
 });
+
+describe('daicho_update_project safeguards', () => {
+  it('refuses to overwrite a note that changed after it was read', async () => {
+    const p = await seedProject(env.DB, 'P');
+    await env.DB.prepare("UPDATE projects SET note = 'edited in the UI' WHERE id = ?").bind(p).run();
+    expect(await toolError('daicho_update_project', { project_id: p, note: 'mine', expected_note: '' })).toContain('読み直して');
+    const row = await env.DB.prepare('SELECT note FROM projects WHERE id = ?').bind(p).first<{ note: string }>();
+    expect(row?.note).toBe('edited in the UI');
+    const ok = await tool<{ project: { note: string } }>('daicho_update_project', { project_id: p, note: 'edited in the UI\nmore', expected_note: 'edited in the UI' });
+    expect(ok.project.note).toBe('edited in the UI\nmore');
+  });
+
+  it('rejects an empty name and keeps the note text as given', async () => {
+    const p = await seedProject(env.DB, 'P');
+    expect(await toolError('daicho_update_project', { project_id: p, name: '  ', note: 'x' })).toContain('name は空');
+    const out = await tool<{ project: { note: string } }>('daicho_update_project', { project_id: p, note: '  indented\n' });
+    expect(out.project.note).toBe('  indented\n');
+  });
+});
