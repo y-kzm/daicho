@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Env } from '../env';
 import { AppError } from '../errors';
 import { asArgs, ToolInputError } from '../mcp/args';
+import { PROJECT_TOOLS } from '../mcp/project-tools';
 import { READ_TOOLS } from '../mcp/read-tools';
 import type { ToolDef } from '../mcp/types';
 import { WRITE_TOOLS } from '../mcp/write-tools';
@@ -9,12 +10,12 @@ import { WRITE_TOOLS } from '../mcp/write-tools';
 /**
  * Daicho の MCP サーバー (Streamable HTTP、状態なし、JSON 応答)。
  * 認証は Cloudflare Access の Managed OAuth と、Worker の accessGuard で行う。
- * 読み取りのツールと、足すだけの書き込みのツール (タグ、プロジェクト) を持つ。
+ * 読み取りのツール、足すだけの書き込みのツール (タグ、プロジェクト)、プロジェクトの名前とメモを変えるツールを持つ。
  */
 
 const DEFAULT_PROTOCOL = '2025-06-18';
-const SERVER_VERSION = '0.1.0';
-const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS];
+const SERVER_VERSION = '0.2.0';
+const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS, ...PROJECT_TOOLS];
 const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
 const INSTRUCTIONS = [
@@ -25,7 +26,8 @@ const INSTRUCTIONS = [
   '3. 根拠のあるものだけを daicho_add_tags と daicho_add_to_project で足す。迷うものは足さずに、ユーザーに候補として示す。',
   'タグは登録済みのものだけを使う (新しいタグは作れない)。プロジェクトに入れるときの状態は、特に理由がなければ既定の「気になる」にする。',
   'このサーバーからは、タグを外す、プロジェクトから外す、状態を変える、文献を消すことはできない。必要なら Daicho の画面で行うようユーザーに伝える。',
-  '書き込んだあとは、何件にどのタグやプロジェクトを足したかをユーザーに報告する。',
+  'プロジェクトのメモが空だと振り分けの根拠が無い。ユーザーから研究の内容を聞き、daicho_update_project でメモに書いてから振り分ける。メモは置き換えなので、書く前に今のメモを読み、ユーザーの了承を得てから書き換える。',
+  '書き込んだあとは、何件にどのタグやプロジェクトを足したか、どのプロジェクトの名前やメモを変えたかをユーザーに報告する。',
 ].join('\n');
 
 const toolList = TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));

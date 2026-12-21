@@ -40,7 +40,7 @@ describe('MCP protocol', () => {
     expect(String(init.result?.instructions)).toContain('daicho_add_tags');
     const list = await rpc('tools/list');
     expect((list.result?.tools as { name: string }[]).map((t) => t.name)).toEqual([
-      'daicho_list_tags', 'daicho_list_projects', 'daicho_search_entries', 'daicho_get_entries', 'daicho_add_tags', 'daicho_add_to_project',
+      'daicho_list_tags', 'daicho_list_projects', 'daicho_search_entries', 'daicho_get_entries', 'daicho_add_tags', 'daicho_add_to_project', 'daicho_update_project',
     ]);
   });
 
@@ -186,5 +186,40 @@ describe('write tool inputs', () => {
     expect(await toolError('daicho_add_tags', { items: [{ entry_id: 1, tags: ['  '] }] })).toContain('tags');
     expect(await toolError('daicho_add_tags', { items: [{ tags: ['x'] }] })).toContain('entry_id');
     expect(await toolError('daicho_add_to_project', { items: 'x' })).toContain('items');
+  });
+});
+
+describe('daicho_update_project', () => {
+  it('renames and rewrites the note, returning the previous values', async () => {
+    const p = await seedProject(env.DB, 'Old');
+    await env.DB.prepare("UPDATE projects SET note = 'old note' WHERE id = ?").bind(p).run();
+    const e = await seedEntry(env.DB, { title: 'A' });
+    await seedCite(env.DB, e, p, '引用する');
+    const out = await tool<{ project: { name: string; note: string }; previous: { name: string; note: string }; changed: string[] }>(
+      'daicho_update_project', { project_id: p, name: 'New', note: 'SRv6 の帯域推定' },
+    );
+    expect(out.project).toMatchObject({ name: 'New', note: 'SRv6 の帯域推定' });
+    expect(out.previous).toEqual({ name: 'Old', note: 'old note' });
+    expect(out.changed).toEqual(['name', 'note']);
+    const cite = await env.DB.prepare('SELECT state FROM cites WHERE project_id = ? AND entry_id = ?').bind(p, e).first<{ state: string }>();
+    expect(cite?.state).toBe('引用する');
+  });
+
+  it('changes only the given field and can clear the note', async () => {
+    const p = await seedProject(env.DB, 'Keep');
+    await env.DB.prepare("UPDATE projects SET note = 'x' WHERE id = ?").bind(p).run();
+    const out = await tool<{ project: { name: string; note: string }; changed: string[] }>('daicho_update_project', { project_id: p, note: '' });
+    expect(out.project).toMatchObject({ name: 'Keep', note: '' });
+    expect(out.changed).toEqual(['note']);
+  });
+
+  it('returns tool errors for bad input, duplicates and missing projects', async () => {
+    const p = await seedProject(env.DB, 'P');
+    await seedProject(env.DB, 'Taken');
+    expect(await toolError('daicho_update_project', { project_id: p })).toContain('name か note');
+    expect(await toolError('daicho_update_project', { project_id: p, name: 'Taken' })).toContain('Taken');
+    expect(await toolError('daicho_update_project', { project_id: p, name: 'a:b' })).toContain('コロン');
+    expect(await toolError('daicho_update_project', { project_id: 9999, name: 'Z' })).toContain('ありません');
+    expect(await toolError('daicho_update_project', { project_id: p, note: 'x'.repeat(4001) })).toContain('4000');
   });
 });
