@@ -78,7 +78,7 @@ npm run dev:web                 # http://localhost:5173
 
 | 文書 | 内容 |
 |---|---|
-| [BUILD.md](BUILD.md) | Web 操作を中心にした構築手順。GitHub への push で自動デプロイする設定、Google Drive とカレンダーの連携、Claude からの MCP 接続 (確認中) |
+| [BUILD.md](BUILD.md) | Web 操作を中心にした構築手順。GitHub への push で自動デプロイする設定、Google Drive とカレンダーの連携、Claude からの MCP 接続 (タグ付けとプロジェクトへの振り分け) |
 | [docs/setup.md](docs/setup.md) | Wrangler での構築、LLM の API キー、ローカル開発、設定のカスタマイズ |
 | [docs/features.md](docs/features.md) | 画面ごとの機能の詳細 |
 | [docs/operations.md](docs/operations.md) | エクスポート、メンテナンス API、旧版からの移行、制限事項 |

@@ -1,21 +1,34 @@
 import { Hono } from 'hono';
-import { listTags } from '../db/tags';
 import type { Env } from '../env';
+import { AppError } from '../errors';
+import { asArgs, ToolInputError } from '../mcp/args';
+import { READ_TOOLS } from '../mcp/read-tools';
+import type { ToolDef } from '../mcp/types';
+import { WRITE_TOOLS } from '../mcp/write-tools';
 
 /**
- * 接続確認用の仮の MCP サーバー (Streamable HTTP、状態なし、JSON 応答)。
- * Cloudflare Access の Managed OAuth で Claude からつながるかを確かめるためのもので、本実装ではない。
- * 読み取り専用のツールを 1 つだけ持つ。
+ * Daicho の MCP サーバー (Streamable HTTP、状態なし、JSON 応答)。
+ * 認証は Cloudflare Access の Managed OAuth と、Worker の accessGuard で行う。
+ * 読み取りのツールと、足すだけの書き込みのツール (タグ、プロジェクト) を持つ。
  */
 
 const DEFAULT_PROTOCOL = '2025-06-18';
-const TOOL = {
-  name: 'daicho_list_tags',
-  title: 'タグの一覧',
-  description: 'Daicho に登録されているタグの名前を、表示順で返します。',
-  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-};
+const SERVER_VERSION = '0.1.0';
+const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS];
+const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
+
+const INSTRUCTIONS = [
+  'Daicho は研究用の文献台帳です。文献 (論文、RFC、Internet-Draft など) にタグを付け、研究プロジェクトに振り分けて管理します。',
+  'たまった文献を整理するときの手順:',
+  '1. daicho_list_tags と daicho_list_projects で、使えるタグと各プロジェクトのメモ (集めたい文献の説明) を読む。',
+  '2. daicho_search_entries の untagged、no_project、not_in_project_id、added_since で、未整理の文献を探す。判断に要約が足りなければ daicho_get_entries で全項目を読む。',
+  '3. 根拠のあるものだけを daicho_add_tags と daicho_add_to_project で足す。迷うものは足さずに、ユーザーに候補として示す。',
+  'タグは登録済みのものだけを使う (新しいタグは作れない)。プロジェクトに入れるときの状態は、特に理由がなければ既定の「気になる」にする。',
+  'このサーバーからは、タグを外す、プロジェクトから外す、状態を変える、文献を消すことはできない。必要なら Daicho の画面で行うようユーザーに伝える。',
+  '書き込んだあとは、何件にどのタグやプロジェクトを足したかをユーザーに報告する。',
+].join('\n');
+
+const toolList = TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
 
 interface RpcRequest { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown }
 
@@ -29,6 +42,17 @@ function failure(id: unknown, code: number, message: string): Record<string, unk
   return { jsonrpc: '2.0', id: id ?? null, error: { code, message } };
 }
 
+/** 入力の誤りと業務上のエラーは、Claude が読んで直せるようツールのエラー (isError) として返す */
+async function callTool(db: D1Database, tool: ToolDef, rawArgs: unknown): Promise<Record<string, unknown>> {
+  try {
+    const out = await tool.run(db, asArgs(rawArgs));
+    return { content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out };
+  } catch (e) {
+    if (e instanceof ToolInputError || e instanceof AppError) return { content: [{ type: 'text', text: e.message }], isError: true };
+    throw e;
+  }
+}
+
 async function dispatch(db: D1Database, req: RpcRequest): Promise<Record<string, unknown>> {
   const params = (req.params && typeof req.params === 'object' ? req.params : {}) as Record<string, unknown>;
   switch (req.method) {
@@ -36,16 +60,17 @@ async function dispatch(db: D1Database, req: RpcRequest): Promise<Record<string,
       return result(req.id, {
         protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion : DEFAULT_PROTOCOL,
         capabilities: { tools: {} },
-        serverInfo: { name: 'daicho', version: '0.0.0-spike' },
+        serverInfo: { name: 'daicho', version: SERVER_VERSION },
+        instructions: INSTRUCTIONS,
       });
     case 'ping':
       return result(req.id, {});
     case 'tools/list':
-      return result(req.id, { tools: [TOOL] });
+      return result(req.id, { tools: toolList });
     case 'tools/call': {
-      if (params.name !== TOOL.name) return failure(req.id, -32602, `Unknown tool: ${String(params.name)}`);
-      const tags = await listTags(db);
-      return result(req.id, { content: [{ type: 'text', text: JSON.stringify({ tags }) }], structuredContent: { tags } });
+      const tool = typeof params.name === 'string' ? TOOL_BY_NAME.get(params.name) : undefined;
+      if (!tool) return failure(req.id, -32602, `Unknown tool: ${String(params.name)}`);
+      return result(req.id, await callTool(db, tool, params.arguments));
     }
     default:
       return failure(req.id, -32601, `Method not found: ${String(req.method)}`);
