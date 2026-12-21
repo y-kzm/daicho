@@ -2,6 +2,10 @@ name = "daicho"
 main = "src/worker/index.ts"
 compatibility_date = "2025-09-06"
 compatibility_flags = ["nodejs_compat"]
+# 公開の入口は独自ドメインだけにする (*.workers.dev とプレビュー URL を閉じる)。
+# 独自ドメインを付ける前の初回デプロイでは、一時的に true にする (BUILD.md の手順 4)。
+workers_dev = false
+preview_urls = false
 
 [assets]
 directory = "./dist"

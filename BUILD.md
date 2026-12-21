@@ -123,6 +123,8 @@ migrations_dir = "migrations"
 
 1. **Workers & Pages** → `daicho` → **Deployments** (または Builds) でビルドログを開く
 2. ログの最後に `https://daicho.<サブドメイン>.workers.dev` が表示されれば成功
+
+> `wrangler.toml` は `workers_dev = false` と `preview_urls = false` にしてあり、`*.workers.dev` とプレビュー URL は閉じています。公開の入口は独自ドメイン (Settings → Domains & Routes の Custom Domain) だけです。独自ドメインをまだ付けていない場合は、この 2 つを一時的に `true` にしてデプロイし、独自ドメインを付けたあとで `false` に戻します。
 3. ブラウザで `<URL>/api/health` を開き、`{"ok":true}` が表示されることを確認する
 
 ## 5. Cloudflare Access で自分だけに制限する
@@ -238,15 +240,15 @@ https://www.googleapis.com/auth/drive.file
 
 1. **API とサービス** → **認証情報** → **認証情報を作成** → **OAuth クライアント ID**
 2. アプリケーションの種類は **ウェブ アプリケーション** を選ぶ
-3. **承認済みのリダイレクト URI** に、次を追加する (サブドメインは自分のものに置き換える)
+3. **承認済みのリダイレクト URI** に、次を追加する (Daicho を開く独自ドメインに置き換える)
 
 ```
-https://daicho.<サブドメイン>.workers.dev/api/drive/callback
+https://<あなたのドメイン>/api/drive/callback
 ```
 
 4. 作成後に表示される **クライアント ID** と **クライアント シークレット** を控える
 
-「承認済みの JavaScript 生成元」は空のままで構いません。独自ドメインでも使う場合は、そのドメインのリダイレクト URI も追加します。
+「承認済みの JavaScript 生成元」は空のままで構いません。リダイレクト URI は、接続ボタンを押したときに開いているホスト名から作られます。`workers.dev` を一時的に開いて接続する場合は、そのリダイレクト URI も追加します。
 
 ### 8-4. Cloudflare に登録する
 
